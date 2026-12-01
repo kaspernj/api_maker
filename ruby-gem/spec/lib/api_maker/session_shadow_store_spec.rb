@@ -10,13 +10,14 @@ describe ApiMaker::SessionShadowStore do
   let(:session_id) { "old-session-id" }
   let(:session_object_id) { SessionShadowStoreSpecSessionId.new(session_id) }
   let(:request_env) { {} }
+  let(:session_options) { {} }
   let(:session) do
     SessionShadowStoreSpecSession.new.tap do |session_hash|
       session_hash.id = session_object_id
       session_hash["locale"] = "en"
     end
   end
-  let(:request) { instance_double(ActionDispatch::Request, env: request_env, session:) }
+  let(:request) { instance_double(ActionDispatch::Request, env: request_env, session:, session_options:) }
 
   before do
     Rails.cache.clear
@@ -117,6 +118,78 @@ describe ApiMaker::SessionShadowStore do
     expect(
       Rails.cache.read(described_class.cache_key("new-session-id"))
     ).to include("warden.user.user.key" => ["User", "123"])
+  end
+
+  describe "superseded sessions" do
+    before do
+      request_env[described_class::LOADED_SESSION_ID_ENV_KEY] = session_id
+    end
+
+    it "records the session id the browser holds as superseded when the app rotated the session through Warden" do
+      session_options[:renew] = true
+
+      described_class.persist!(request:)
+
+      expect(Rails.cache.read(described_class.superseded_cache_key(session_id))).to be_truthy
+    end
+
+    it "records the session id the browser holds as superseded when the id was already swapped by reset_session" do
+      described_class.load!(request:)
+      session.id = SessionShadowStoreSpecSessionId.new("new-session-id")
+
+      described_class.persist!(request:)
+
+      expect(Rails.cache.read(described_class.superseded_cache_key(session_id))).to be_truthy
+      expect(Rails.cache.read(described_class.superseded_cache_key("new-session-id"))).to be_falsey
+    end
+
+    it "records nothing when the response leaves the session id alone" do
+      described_class.persist!(request:)
+
+      expect(Rails.cache.read(described_class.superseded_cache_key(session_id))).to be_falsey
+    end
+
+    it "skips the session cookie for a request whose session id another response already replaced" do
+      Rails.cache.write(described_class.superseded_cache_key(session_id), true, expires_in: described_class::EXPIRES_IN)
+
+      described_class.skip_stale_session_cookie!(request:)
+
+      expect(session_options[:skip]).to be(true)
+    end
+
+    it "leaves the session cookie alone while the session id it loaded is still the current one" do
+      described_class.skip_stale_session_cookie!(request:)
+
+      expect(session_options).to be_empty
+    end
+
+    it "leaves the session cookie alone for a request that rotates the session itself, because that cookie is the one the browser has to keep" do
+      Rails.cache.write(described_class.superseded_cache_key(session_id), true, expires_in: described_class::EXPIRES_IN)
+      session_options[:renew] = true
+
+      described_class.skip_stale_session_cookie!(request:)
+
+      expect(session_options[:skip]).to be_falsey
+    end
+
+    it "replaces frozen session options instead of mutating them, the same escape hatch Warden uses" do
+      Rails.cache.write(described_class.superseded_cache_key(session_id), true, expires_in: described_class::EXPIRES_IN)
+      frozen_options = {}.freeze
+      allow(request).to receive(:session_options).and_return(frozen_options)
+      expect(request).to receive(:session_options=).with(include(skip: true))
+
+      described_class.skip_stale_session_cookie!(request:)
+
+      expect(frozen_options).to be_frozen
+    end
+
+    it "does not skip when the request carries no session cookie at all" do
+      request_env.delete(described_class::LOADED_SESSION_ID_ENV_KEY)
+
+      described_class.skip_stale_session_cookie!(request:)
+
+      expect(session_options).to be_empty
+    end
   end
 
   describe "unsupported cache stores" do
