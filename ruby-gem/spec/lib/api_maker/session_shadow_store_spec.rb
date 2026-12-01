@@ -192,6 +192,97 @@ describe ApiMaker::SessionShadowStore do
     end
   end
 
+  describe "rewriting the shadow copy" do
+    it "does not write back the copy a request only read, so a concurrent sign-in survives it" do
+      Rails.cache.write(
+        described_class.cache_key(session_id),
+        {"locale" => "en"},
+        expires_in: described_class::EXPIRES_IN
+      )
+
+      described_class.load!(request:)
+
+      # Another response signed the user in for the same session id while this
+      # request was still running.
+      Rails.cache.write(
+        described_class.cache_key(session_id),
+        {"locale" => "en", "warden.user.user.key" => ["User", "123"]},
+        expires_in: described_class::EXPIRES_IN
+      )
+
+      described_class.persist!(request:)
+
+      expect(
+        Rails.cache.read(described_class.cache_key(session_id))
+      ).to include("warden.user.user.key" => ["User", "123"])
+    end
+
+    it "writes the shadow copy when this request changed the session" do
+      Rails.cache.write(
+        described_class.cache_key(session_id),
+        {"locale" => "en"},
+        expires_in: described_class::EXPIRES_IN
+      )
+
+      described_class.load!(request:)
+
+      session["locale"] = "da"
+
+      described_class.persist!(request:)
+
+      expect(
+        Rails.cache.read(described_class.cache_key(session_id))
+      ).to eq({"locale" => "da"})
+    end
+
+    it "writes the shadow copy when the request found no copy to compare against" do
+      described_class.load!(request:)
+
+      described_class.persist!(request:)
+
+      expect(
+        Rails.cache.read(described_class.cache_key(session_id))
+      ).to eq({"locale" => "en"})
+    end
+
+    it "writes the shadow copy for a rotating request even when it changed nothing else" do
+      Rails.cache.write(
+        described_class.cache_key(session_id),
+        {"locale" => "en"},
+        expires_in: described_class::EXPIRES_IN
+      )
+
+      described_class.load!(request:)
+
+      session_options[:renew] = true
+
+      described_class.persist!(request:)
+
+      expect(
+        Rails.cache.read(described_class.cache_key(session_id))
+      ).to eq({"locale" => "en"})
+      expect(Rails.cache.read(described_class.superseded_cache_key(session_id))).to be_truthy
+    end
+
+    it "does not count the CSRF token load! kept over the cached copy as a change" do
+      session["_csrf_token"] = "live-token"
+
+      Rails.cache.write(
+        described_class.cache_key(session_id),
+        {"locale" => "en", "_csrf_token" => "cached-token"},
+        expires_in: described_class::EXPIRES_IN
+      )
+
+      described_class.load!(request:)
+
+      described_class.persist!(request:)
+
+      expect(
+        Rails.cache.read(described_class.cache_key(session_id))
+      ).to eq({"locale" => "en", "_csrf_token" => "cached-token"})
+    end
+  end
+
   describe "unsupported cache stores" do
     it "raises when Rails.cache is a per-process memory store because shadow-session data cannot cross Puma workers" do
       expect(Rails).to receive(:cache).at_least(:once).and_return(ActiveSupport::Cache::MemoryStore.new)

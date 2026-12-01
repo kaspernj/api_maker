@@ -3,6 +3,7 @@ class ApiMaker::SessionShadowStore
   SUPERSEDED_CACHE_KEY_PREFIX = "api-maker-session-shadow-store-superseded".freeze
   EXPIRES_IN = 12 * 60 * 60
   LOADED_SESSION_ID_ENV_KEY = "api_maker.session_shadow_store.loaded_session_id".freeze
+  LOADED_SESSION_DATA_ENV_KEY = "api_maker.session_shadow_store.loaded_session_data".freeze
   # Cache stores that are either per-process or no-op, neither of which can
   # carry the shadow session between the HTTP sign-in worker and the cable
   # worker. We fail loud rather than appear to work and silently drop sign-ins.
@@ -30,15 +31,47 @@ class ApiMaker::SessionShadowStore
     request.session.update(session_data)
 
     request.session["_csrf_token"] = live_csrf_token if live_csrf_token.present?
+
+    # The state this request actually starts serving with, kept so persist!
+    # can tell a request that changed the session from one that only read it.
+    # Recorded only when a shadow copy was loaded: a request that found no
+    # copy has nothing to compare against and has to write one.
+    request.env[LOADED_SESSION_DATA_ENV_KEY] = request.session.to_hash.dup
   end
 
   def self.persist!(request:)
     ensure_shared_cache_store!
-    session_ids_for_write(request:).each do |session_id|
-      Rails.cache.write(cache_key(session_id), request.session.to_hash, expires_in: EXPIRES_IN)
+    if write_shadow_session?(request:)
+      session_ids_for_write(request:).each do |session_id|
+        Rails.cache.write(cache_key(session_id), request.session.to_hash, expires_in: EXPIRES_IN)
+      end
     end
 
     supersede_loaded_session!(request:) if session_rotating?(request:)
+  end
+
+  # Whether this response may rewrite the shadow copy of the session.
+  #
+  # Every request carrying a session id shares one shadow copy, and a browser
+  # keeps several of them in flight at once, so the copy is last-writer-wins
+  # in exactly the way the cookie jar is. A response that changed nothing has
+  # nothing to contribute: writing back the copy it loaded re-publishes state
+  # that is, by definition, older than whatever another response committed
+  # while it was running.
+  #
+  # That is how a sign-in gets undone. The sign-in window rotates the session
+  # while the other windows still have requests in flight carrying the
+  # pre-sign-in copy, and the last of those to finish writes the anonymous
+  # session back over the signed-in one. Every later request on that id is
+  # then loaded into the anonymous state, so its ability checks run as if
+  # nobody had signed in and its own signed-in cookie is discarded.
+  def self.write_shadow_session?(request:)
+    return true if session_rotating?(request:)
+
+    loaded_session_data = request.env[LOADED_SESSION_DATA_ENV_KEY]
+    return true if loaded_session_data.nil?
+
+    loaded_session_data != request.session.to_hash
   end
 
   # The whole session lives in the cookie and the session middleware rewrites
