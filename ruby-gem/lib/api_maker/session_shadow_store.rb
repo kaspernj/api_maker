@@ -1,5 +1,6 @@
 class ApiMaker::SessionShadowStore
   CACHE_KEY_PREFIX = "api-maker-session-shadow-store".freeze
+  SUPERSEDED_CACHE_KEY_PREFIX = "api-maker-session-shadow-store-superseded".freeze
   EXPIRES_IN = 12 * 60 * 60
   LOADED_SESSION_ID_ENV_KEY = "api_maker.session_shadow_store.loaded_session_id".freeze
   # Cache stores that are either per-process or no-op, neither of which can
@@ -35,6 +36,66 @@ class ApiMaker::SessionShadowStore
     ensure_shared_cache_store!
     session_ids_for_write(request:).each do |session_id|
       Rails.cache.write(cache_key(session_id), request.session.to_hash, expires_in: EXPIRES_IN)
+    end
+
+    supersede_loaded_session!(request:) if session_rotating?(request:)
+  end
+
+  # The whole session lives in the cookie and the session middleware rewrites
+  # it on every response — Rack commits a cookie whenever a session was
+  # *loaded*, not only when it changed — so overlapping requests from one
+  # browser are last-writer-wins on the cookie jar.
+  #
+  # A sign-in rotates the session id in the window that performed it (Devise ->
+  # Warden `set_user`), while the other windows still have requests in flight
+  # carrying the pre-sign-in cookie. When one of those lands last it writes the
+  # old, anonymous cookie over the new signed-in one and the user is signed out
+  # again. Recording the replaced id here lets those requests drop their cookie
+  # instead (see skip_stale_session_cookie!).
+  def self.supersede_loaded_session!(request:)
+    loaded_session_id = request.env[LOADED_SESSION_ID_ENV_KEY]
+    return if loaded_session_id.blank?
+
+    Rails.cache.write(superseded_cache_key(loaded_session_id), true, expires_in: EXPIRES_IN)
+  end
+
+  # Whether this response is about to replace the session id the browser
+  # currently holds.
+  #
+  # Warden only signals the rotation as `options[:renew]`: the session store
+  # mints the new id when it commits, which happens after this middleware
+  # returns, so the new id is not observable yet. `reset_session`-style
+  # rotations have already swapped the id by now, so both are checked.
+  def self.session_rotating?(request:)
+    options = request.session_options
+    return true if options && (options[:renew] || options[:drop])
+
+    loaded_session_id = request.env[LOADED_SESSION_ID_ENV_KEY]
+    current_session_id = session_id_for(request:)
+
+    loaded_session_id.present? && current_session_id.present? && loaded_session_id != current_session_id
+  end
+
+  # Drops this response's session cookie when another response has already
+  # replaced the session id it loaded. The response body is untouched: only the
+  # Set-Cookie is suppressed, so the browser keeps the newer cookie.
+  #
+  # A request that rotates the session itself is never skipped — its cookie is
+  # the one the browser has to end up with.
+  def self.skip_stale_session_cookie!(request:)
+    loaded_session_id = request.env[LOADED_SESSION_ID_ENV_KEY]
+    return if loaded_session_id.blank?
+    return if session_rotating?(request:)
+    return unless Rails.cache.read(superseded_cache_key(loaded_session_id))
+
+    session_options = request.session_options
+
+    # Warden replaces the options with a frozen copy when it finds them frozen,
+    # so the same escape hatch is needed here.
+    if session_options.frozen?
+      request.session_options = session_options.to_hash.merge(skip: true)
+    else
+      session_options[:skip] = true
     end
   end
 
@@ -108,6 +169,10 @@ class ApiMaker::SessionShadowStore
 
   def self.cache_key(session_id)
     "#{CACHE_KEY_PREFIX}:#{session_id}"
+  end
+
+  def self.superseded_cache_key(session_id)
+    "#{SUPERSEDED_CACHE_KEY_PREFIX}:#{session_id}"
   end
 
   def self.session_id_for(request:)
