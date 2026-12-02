@@ -12,17 +12,36 @@ const shared = {}
 
 /**
  * @typedef {object} SessionStatusScope
- * @property {string | number | null} [primary_key]
- * @property {boolean} signed_in
+ * @property {string | number | null} [primaryKey]
+ * @property {boolean} signedIn
  */
 
 /**
  * @typedef {object} SessionStatusResult
  * @property {string} [csrf_token]
- * @property {{renew_session_on_status?: boolean}} [devise]
+ * @property {{renewSessionOnStatus?: boolean}} [devise]
  * @property {Record<string, SessionStatusScope>} scopes
  * @property {string} [shadow_session_token]
  */
+
+/**
+ * @typedef {Omit<SessionStatusResult, "devise" | "scopes"> & {
+ *   devise?: {renew_session_on_status?: boolean},
+ *   scopes: Record<string, {primary_key?: string | number | null, signed_in: boolean}>
+ * }} SessionStatusResponse
+ */
+
+/**
+ * @param {SessionStatusResponse} response
+ * @returns {SessionStatusResult}
+ */
+const normalizeSessionStatus = (response) => ({
+  ...response,
+  devise: {renewSessionOnStatus: response.devise?.renew_session_on_status},
+  scopes: Object.fromEntries(Object.entries(response.scopes).map(([name, scope]) => (
+    [name, {primaryKey: scope.primary_key, signedIn: scope.signed_in}]
+  )))
+})
 
 /**
  * @typedef {object} SessionStatusUpdaterArgs
@@ -167,7 +186,7 @@ export default class ApiMakerSessionStatusUpdater {
   /**
    * Requests the latest backend session-status payload.
    * @param {"GET" | "POST"} [method]
-   * @returns {Promise<SessionStatusResult>}
+   * @returns {Promise<SessionStatusResponse>}
    */
   sessionStatus(method = "POST") {
     return new Promise((resolve, reject) => {
@@ -297,7 +316,7 @@ export default class ApiMakerSessionStatusUpdater {
       return
     }
 
-    if (method === "GET" && Object.entries(result.scopes).some(([scopeName, scope]) => this.scopeChanged(scopeName, scope))) {
+    if (method === "GET" && Object.entries(normalizeSessionStatus(result).scopes).some(([scopeName, scope]) => this.scopeChanged(scopeName, scope))) {
       // Devise clears expired credentials during the explicit refresh and the
       // next sign-in needs the CSRF token for that new session.
       try {
@@ -324,15 +343,17 @@ export default class ApiMakerSessionStatusUpdater {
   }
 
   /**
-   * @param {SessionStatusResult} result
+   * @param {SessionStatusResponse} response
    * @param {boolean} [compareIdentity]
    * @returns {void}
    */
-  applyResult(result, compareIdentity = false) {
+  applyResult(response, compareIdentity = false) {
+    const result = normalizeSessionStatus(response)
+
     logger.debug(() => `Result: ${JSON.stringify(result, null, 2)}`)
 
-    if (result.devise?.renew_session_on_status !== undefined) {
-      this.renewSessionOnStatus = result.devise.renew_session_on_status
+    if (result.devise?.renewSessionOnStatus !== undefined) {
+      this.renewSessionOnStatus = result.devise.renewSessionOnStatus
     }
 
     this.updateMetaElementsFromResult(result)
@@ -385,9 +406,9 @@ export default class ApiMakerSessionStatusUpdater {
     const currentUser = Devise.current().getCurrentScope(scopeName)
 
     if (!currentUser) return false
-    if (!scope.signed_in) return true
+    if (!scope.signedIn) return true
 
-    const primaryKey = scope.primary_key
+    const primaryKey = scope.primaryKey
 
     return compareIdentity && primaryKey !== undefined && primaryKey !== null && String(primaryKey) !== String(currentUser.primaryKey())
   }

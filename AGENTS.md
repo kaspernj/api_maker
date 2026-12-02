@@ -34,6 +34,7 @@ Notes:
 - Cache JSX object-literal props such as `dataSet` and `pressableProps` with typed module-level cache maps (`dataSets.name ||= {...}`) instead of recreating objects in render.
 - Keep `testID` values unique within a rendered screen/component so selectors stay unambiguous.
 - In Selenium/spec helpers, do not assume a `testID` selector points at the editable control itself; React Native Web may put the `testID` on a wrapper, so descend to the real `input`/`textarea`/checkbox element before typing or clearing.
+- Use camelCase for JavaScript fields and JSDoc properties. Normalize snake_case server response fields at the client boundary when the existing wire format must be preserved.
 - In JavaScript class method definitions, use `methodName(args)` (no space before parentheses).
 - Keep single-tag JSDoc blocks on one line (for example `/** @returns {boolean} */`).
 - When tightening JSDoc types, do not mechanically replace `any` with `unknown`; prefer the real runtime contract, and only keep broad types when the value is genuinely opaque after inspection.
