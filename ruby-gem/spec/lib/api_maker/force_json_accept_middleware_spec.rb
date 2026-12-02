@@ -17,6 +17,18 @@ describe ApiMaker::ForceJsonAcceptMiddleware do
     expect(body).to eq(["text/html"])
   end
 
+  it "disables Devise activity tracking before downstream middleware only for non-renewing status POSTs" do
+    allow(ApiMaker::Configuration.current).to receive(:renew_session_on_status).and_return(false)
+    status_env = {"PATH_INFO" => "/api_maker/session_statuses", "REQUEST_METHOD" => "POST"}
+    command_env = {"PATH_INFO" => "/api_maker/commands", "REQUEST_METHOD" => "POST"}
+
+    middleware.call(status_env)
+    middleware.call(command_env)
+
+    expect(status_env["devise.skip_trackable"]).to be(true)
+    expect(command_env).not_to have_key("devise.skip_trackable")
+  end
+
   it "negotiates engine requests as JSON, which is what keeps Devise off its navigational branch" do
     env = {
       "HTTP_ACCEPT" => "text/html",

@@ -13,8 +13,10 @@ class ApiMaker::SessionStatusesController < ActionController::Base # rubocop:dis
   end
 
   def create
-    Devise.mappings.each_key do |scope|
-      ApiMaker::SessionStatusRequest.authenticate(request, scope:)
+    if ApiMaker::SessionStatusRequest.nonrenewing_refresh?(request.env)
+      Devise.mappings.each_key do |scope|
+        ApiMaker::SessionStatusRequest.authenticate(request, scope:)
+      end
     end
 
     render json: ApiMaker::SessionStatusResult.new(controller: self).result

@@ -41,31 +41,57 @@ describe "api maker session status" do
     end
   end
 
-  it "reports expiry at the original deadline and then refreshes CSRF for sign-in" do
+  it "renews the activity clock on status POST by default" do
     sign_in user
     post status_path
     original_activity = session.fetch("warden.user.user.session").fetch("last_request_at")
 
     travel_to(Time.zone.at(original_activity) + 1.second) do
-      get status_path
-      expect(response.parsed_body.fetch("scopes").fetch("user")).to include("signed_in" => true)
-
       post status_path
+
       expect(response).to have_http_status(:ok)
-      expect(session.fetch("warden.user.user.session").fetch("last_request_at")).to eq(original_activity)
+      expect(response.parsed_body.fetch("devise")).to include("renew_session_on_status" => true)
+      expect(session.fetch("warden.user.user.session").fetch("last_request_at")).to eq(original_activity + 1)
+    end
+  end
+
+  context "with renewal disabled" do
+    before do
+      allow(ApiMaker::Configuration.current).to receive(:renew_session_on_status).and_return(false)
     end
 
-    travel_to(Time.zone.at(original_activity) + user.timeout_in + 1.second) do
-      get status_path
-
-      expect(response.parsed_body.fetch("scopes").fetch("user")).to eq("primary_key" => nil, "signed_in" => false)
-      expect(response.headers["Set-Cookie"]).to be_nil
-
+    it "reports expiry at the original deadline and then refreshes CSRF for sign-in" do
       post status_path
+      csrf_token = response.parsed_body.fetch("csrf_token")
+      post "/users/sign_in",
+        params: {user: {email: user.email, password: "password.123"}},
+        headers: {"X-CSRF-Token" => csrf_token}
+      expect(response).to have_http_status(:found)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body.fetch("scopes").fetch("user")).to include("signed_in" => false)
-      expect(response.parsed_body.fetch("csrf_token")).to be_present
+      original_activity = session.fetch("warden.user.user.session").fetch("last_request_at")
+
+      travel_to(Time.zone.at(original_activity) + 1.second) do
+        get status_path
+        expect(response.parsed_body.fetch("scopes").fetch("user")).to include("signed_in" => true)
+
+        post "#{status_path}.json"
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body.fetch("devise")).to include("renew_session_on_status" => false)
+        expect(session.fetch("warden.user.user.session").fetch("last_request_at")).to eq(original_activity)
+      end
+
+      travel_to(Time.zone.at(original_activity) + user.timeout_in + 1.second) do
+        get status_path
+
+        expect(response.parsed_body.fetch("scopes").fetch("user")).to eq("primary_key" => nil, "signed_in" => false)
+        expect(response.headers["Set-Cookie"]).to be_nil
+
+        post status_path
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body.fetch("scopes").fetch("user")).to include("signed_in" => false)
+        expect(response.parsed_body.fetch("csrf_token")).to be_present
+      end
     end
   end
 end

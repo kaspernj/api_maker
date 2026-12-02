@@ -70,14 +70,42 @@ describe("ApiMakerSessionStatusUpdater", () => {
     }
   })
 
+  it("uses the renewing POST by default", async() => {
+    Object.defineProperty(document, "visibilityState", {configurable: true, get: () => "visible"})
+    const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
+    const status = jest.spyOn(updater, "sessionStatus").mockResolvedValue({scopes: {}})
+
+    await updater.checkSessionStatus()
+
+    expect(status.mock.calls).toEqual([["POST"]])
+  })
+
   describe("read-only browser checks", () => {
     const currentUser = {primaryKey: () => 1}
     const signedIn = {signed_in: true, primary_key: "1"}
 
     beforeEach(() => {
+      globalThis.apiMakerRenewSessionOnStatus = false
       Object.defineProperty(document, "visibilityState", {configurable: true, get: () => "visible"})
       Devise.addUserScope("user")
       jest.spyOn(Devise.current(), "getCurrentScope").mockReturnValue(currentUser)
+    })
+
+    afterEach(() => {
+      delete globalThis.apiMakerRenewSessionOnStatus
+    })
+
+    it("learns the renewal policy from status responses without a Rails page", async() => {
+      delete globalThis.apiMakerRenewSessionOnStatus
+      const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
+      const status = jest.spyOn(updater, "sessionStatus")
+        .mockResolvedValueOnce({devise: {renew_session_on_status: false}, scopes: {}})
+        .mockResolvedValueOnce({scopes: {user: signedIn}})
+
+      await updater.updateSessionStatus()
+      await updater.checkSessionStatus()
+
+      expect(status.mock.calls).toEqual([["POST"], ["GET"]])
     })
 
     it("uses only the GET probe when the same account is active", async() => {

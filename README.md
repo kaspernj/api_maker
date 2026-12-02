@@ -811,16 +811,28 @@ Contribution directions go here.
 ## License
 The gem is available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).
 
-### Checking a browser session without extending it
+### Controlling session renewal during status checks
 
-API Maker uses `GET /api_maker/session_statuses` when a browser returns to the foreground or comes back online, and for periodic
-checks. It returns each Devise scope's sign-in state and primary
-key without advancing its activity clock or writing session cookies or shadow
-sessions. The existing POST refreshes CSRF credentials when needed. To enable
-periodic checks, call `SessionStatusUpdater.current().startTimeout(30000)`
-from the application entry point.
+Status checks renew sessions by default. To preserve the original inactivity
+deadline, set this option in a Rails initializer:
 
-If host middleware authenticates before Rails routing, call
+```ruby
+ApiMaker::Configuration.configure do |config|
+  config.renew_session_on_status = false
+end
+```
+
+With renewal disabled, foreground, online, wake, and periodic checks use
+`GET /api_maker/session_statuses`. The GET returns each Devise scope's sign-in
+state and primary key without advancing its activity clock, setting a cookie,
+or persisting the shadow session. POST can still issue CSRF credentials without
+advancing the inactivity clock in this mode. Rails-rendered pages receive the
+policy from API Maker's data partial. Other clients learn it from their first
+status POST, which already honors the server setting.
+
+To enable periodic checks, call
+`SessionStatusUpdater.current().startTimeout(30000)` from the application entry
+point. If host middleware authenticates before Rails routing, call
 `ApiMaker::SessionStatusRequest.authenticate(request, scope: :user)` in place
-of calling Warden directly. It preserves ordinary authentication and gives the
-status endpoints their respective read-only and CSRF refresh behavior.
+of calling Warden directly. The helper applies the status policy before
+authentication and preserves ordinary request behavior.

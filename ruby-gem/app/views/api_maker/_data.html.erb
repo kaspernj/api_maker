@@ -1,4 +1,5 @@
 <script type="text/javascript">
+  window.apiMakerRenewSessionOnStatus = <%= ApiMaker::Configuration.current.renew_session_on_status ? "true" : "false" %>
   if (!window.apiMakerDeviseCurrent) {
     window.apiMakerDeviseCurrent = {}
   }

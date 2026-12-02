@@ -19,6 +19,7 @@ const shared = {}
 /**
  * @typedef {object} SessionStatusResult
  * @property {string} [csrf_token]
+ * @property {{renew_session_on_status?: boolean}} [devise]
  * @property {Record<string, SessionStatusScope>} scopes
  * @property {string} [shadow_session_token]
  */
@@ -242,15 +243,19 @@ export default class ApiMakerSessionStatusUpdater {
       clearTimeout(this.updateTimeout)
   }
 
-  /** Checks the session without advancing its activity clock. */
+  /** Checks the session using the consumer's renewal policy. */
   checkSessionStatus = async () => {
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return
-    if (this.checkingSession || !Devise.registeredScopes().some((scope) => Devise.current().getCurrentScope(scope))) return
+    if (this.checkingSession) return
+
+    const renewSession = globalThis.apiMakerRenewSessionOnStatus ?? this.renewSessionOnStatus ?? true
+
+    if (!renewSession && !Devise.registeredScopes().some((scope) => Devise.current().getCurrentScope(scope))) return
 
     this.checkingSession = true
 
     try {
-      await this.updateSessionStatus("GET")
+      await this.updateSessionStatus(renewSession ? "POST" : "GET")
     } finally {
       this.checkingSession = false
     }
@@ -325,6 +330,10 @@ export default class ApiMakerSessionStatusUpdater {
    */
   applyResult(result, compareIdentity = false) {
     logger.debug(() => `Result: ${JSON.stringify(result, null, 2)}`)
+
+    if (result.devise?.renew_session_on_status !== undefined) {
+      this.renewSessionOnStatus = result.devise.renew_session_on_status
+    }
 
     this.updateMetaElementsFromResult(result)
     this.updateUserSessionsFromResult(result, compareIdentity)

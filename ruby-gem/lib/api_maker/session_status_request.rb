@@ -12,7 +12,7 @@ class ApiMaker::SessionStatusRequest
     return probe_user(request, scope:) if probe?(env)
 
     warden = env.fetch("warden")
-    return warden.authenticate(scope:) unless env["REQUEST_METHOD"] == "POST" && status_path?(env)
+    return warden.authenticate(scope:) unless nonrenewing_refresh?(env)
 
     env["devise.skip_trackable"] = true
     result = catch(:warden) { warden.authenticate(scope:) }
@@ -51,9 +51,19 @@ class ApiMaker::SessionStatusRequest
     user if user&.active_for_authentication?
   end
 
-  def self.status_path?(env)
-    "#{env["SCRIPT_NAME"]}#{env["PATH_INFO"]}".delete_suffix("/") == PATH
+  def self.nonrenewing_refresh?(env)
+    env["REQUEST_METHOD"] == "POST" &&
+      request_path(env).sub(%r{\.[^/.]+\z}, "") == PATH &&
+      !ApiMaker::Configuration.current.renew_session_on_status
   end
 
-  private_class_method :last_request_at, :remembered_user, :status_path?
+  def self.status_path?(env)
+    request_path(env) == PATH
+  end
+
+  def self.request_path(env)
+    "#{env["SCRIPT_NAME"]}#{env["PATH_INFO"]}".delete_suffix("/")
+  end
+
+  private_class_method :last_request_at, :remembered_user, :request_path, :status_path?
 end
