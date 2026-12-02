@@ -810,3 +810,17 @@ Contribution directions go here.
 
 ## License
 The gem is available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).
+
+### Checking a browser session without extending it
+
+API Maker uses `GET /api_maker/session_statuses` when a browser returns to the foreground or comes back online, and for periodic
+checks. It returns each Devise scope's sign-in state and primary
+key without advancing its activity clock or writing session cookies or shadow
+sessions. The existing POST refreshes CSRF credentials when needed. To enable
+periodic checks, call `SessionStatusUpdater.current().startTimeout(30000)`
+from the application entry point.
+
+If host middleware authenticates before Rails routing, call
+`ApiMaker::SessionStatusRequest.authenticate(request, scope: :user)` in place
+of calling Warden directly. It preserves ordinary authentication and gives the
+status endpoints their respective read-only and CSRF refresh behavior.

@@ -42,6 +42,7 @@ module ApiMaker
   autoload :Serializer, "#{dir}/serializer"
   autoload :SessionShadowMiddleware, "#{dir}/session_shadow_middleware"
   autoload :SessionShadowStore, "#{dir}/session_shadow_store"
+  autoload :SessionStatusRequest, "#{dir}/session_status_request"
   autoload :SessionStatusResult, "#{dir}/session_status_result"
   autoload :SpecHelper, "#{dir}/spec_helper"
 end
