@@ -6,6 +6,7 @@ Notes:
 - Do not edit `build/` outputs manually; regenerate with the appropriate build command instead.
 - Do not force-add ignored `build/` outputs to git; keep PRs focused on source changes and let release/build workflows regenerate package artifacts.
 - When a debugging or implementation session reveals a reusable lesson, document it before finishing in this repo's README/docs, relevant skills, and the applicable `AGENTS.md` files.
+- Release npm-api-maker with `npm run release:patch` from the package directory after the feature is merged. Use the release task for the version bump instead of opening a bump-only PR.
 - Only run builds when releasing a new package; development runs against source files.
 - When using `gh pr create/edit`, pass multi-line bodies with real newlines (not literal `\n`) so GitHub renders them correctly.
 - Before committing, review the current diff and propose commit message(s) grouped by logical change sets.
