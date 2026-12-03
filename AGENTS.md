@@ -35,6 +35,7 @@ Notes:
 - Keep `testID` values unique within a rendered screen/component so selectors stay unambiguous.
 - In Selenium/spec helpers, do not assume a `testID` selector points at the editable control itself; React Native Web may put the `testID` on a wrapper, so descend to the real `input`/`textarea`/checkbox element before typing or clearing.
 - Use camelCase for JavaScript fields and JSDoc properties. Normalize snake_case server response fields at the client boundary when the existing wire format must be preserved.
+- In Jest ESM tests, import modules that depend on `jest.unstable_mockModule` at module scope with top-level `await import(...)` after registering mocks. This keeps cold transforms out of timed tests and hooks.
 - In JavaScript class method definitions, use `methodName(args)` (no space before parentheses).
 - Keep single-tag JSDoc blocks on one line (for example `/** @returns {boolean} */`).
 - When tightening JSDoc types, do not mechanically replace `any` with `unknown`; prefer the real runtime contract, and only keep broad types when the value is genuinely opaque after inspection.
