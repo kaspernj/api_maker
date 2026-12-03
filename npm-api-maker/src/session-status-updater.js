@@ -83,6 +83,7 @@ export default class ApiMakerSessionStatusUpdater {
 
     if (typeof window != "undefined") {
       this.connectOnlineEvent()
+      window.addEventListener("storage", this.onOtherTabSignOut)
     }
 
     if (typeof document != "undefined") {
@@ -95,12 +96,12 @@ export default class ApiMakerSessionStatusUpdater {
 
   /** Re-checks session state when the browser comes back online. */
   connectOnlineEvent() {
-    window.addEventListener("online", this.checkSessionStatus, false)
+    window.addEventListener("online", () => this.checkSessionStatus(), false)
   }
 
   /** Re-checks session state when the device wakes from sleep. */
   connectWakeEvent() {
-    wakeEvent(this.checkSessionStatus)
+    wakeEvent(this.checkSessionOnSignal)
   }
 
   /**
@@ -111,6 +112,7 @@ export default class ApiMakerSessionStatusUpdater {
    */
   connectVisibilityEvents() {
     document.addEventListener("visibilitychange", this.refreshOnReturnToForeground, false)
+    document.addEventListener("resume", this.checkSessionOnSignal)
 
     if (typeof window != "undefined") {
       window.addEventListener("focus", this.refreshOnReturnToForeground, false)
@@ -262,10 +264,30 @@ export default class ApiMakerSessionStatusUpdater {
       clearTimeout(this.updateTimeout)
   }
 
-  /** Checks the session using the consumer's renewal policy. */
-  checkSessionStatus = async () => {
-    if (typeof document !== "undefined" && document.visibilityState === "hidden") return
-    if (this.checkingSession) return
+  /**
+   * @param {StorageEvent} event
+   * @returns {Promise<void> | undefined}
+   */
+  onOtherTabSignOut = (event) => {
+    if (event.key === Devise.signOutStorageKey && event.newValue === "1") {
+      return this.checkSessionOnSignal()
+    }
+  }
+
+  /** @returns {Promise<void>} A forced check after resume or another tab's sign-out. */
+  checkSessionOnSignal = () => this.checkSessionStatus({force: true})
+
+  /**
+   * Checks the session using the consumer's renewal policy.
+   * @param {{force?: boolean}} [options]
+   */
+  checkSessionStatus = async ({force = false} = {}) => {
+    if (!force && typeof document !== "undefined" && document.visibilityState === "hidden") return
+    if (this.checkingSession) {
+      this.checkAgain ||= force
+
+      return
+    }
 
     const renewSession = globalThis.apiMakerRenewSessionOnStatus ?? this.renewSessionOnStatus ?? true
 
@@ -274,9 +296,14 @@ export default class ApiMakerSessionStatusUpdater {
     this.checkingSession = true
 
     try {
-      await this.updateSessionStatus(renewSession ? "POST" : "GET")
+      await this.updateSessionStatus(renewSession ? "POST" : "GET", true)
     } finally {
       this.checkingSession = false
+
+      if (this.checkAgain) {
+        this.checkAgain = false
+        await this.checkSessionOnSignal()
+      }
     }
   }
 
@@ -289,8 +316,9 @@ export default class ApiMakerSessionStatusUpdater {
    * Skip in that case, and log it: a silent skip is exactly what made this
    * failure mode invisible in bug reports.
    * @param {"GET" | "POST"} [method]
+   * @param {boolean} [compareIdentity]
    */
-  updateSessionStatus = async (method = "POST") => {
+  updateSessionStatus = async (method = "POST", compareIdentity = method === "GET") => {
     logger.debug("updateSessionStatus")
 
     const csrfTokenAtRequestStart = this.currentMetaCsrfToken()
@@ -309,7 +337,7 @@ export default class ApiMakerSessionStatusUpdater {
       return
     }
 
-    if (method === "GET" && sessionVersionAtRequestStart !== this.sessionVersion) return
+    if (compareIdentity && sessionVersionAtRequestStart !== this.sessionVersion) return
     if (csrfTokenAtRequestStart !== this.currentMetaCsrfToken()) {
       console.warn("Skipping stale session-status result: csrf token changed during the request")
 
@@ -328,7 +356,7 @@ export default class ApiMakerSessionStatusUpdater {
       if (sessionVersionAtRequestStart !== this.sessionVersion || csrfTokenAtRequestStart !== this.currentMetaCsrfToken()) return
     }
 
-    this.applyResult(result, method === "GET")
+    this.applyResult(result, compareIdentity)
   }
 
   /**
@@ -430,7 +458,7 @@ export default class ApiMakerSessionStatusUpdater {
       logger.debug(() => `${inflection.camelize(scopeName)} session changed on the backend`)
 
       Devise.setSignedOut({scope: scopeName})
-      Devise.callSignOutEvent({scope: scopeName})
+      Devise.callSignOutEvent({scope: scopeName}, false)
     }
   }
 }
