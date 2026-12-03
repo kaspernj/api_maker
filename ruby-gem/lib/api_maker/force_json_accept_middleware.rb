@@ -23,6 +23,9 @@ class ApiMaker::ForceJsonAcceptMiddleware
   def call(env)
     env["HTTP_ACCEPT"] = JSON_ACCEPT if env["PATH_INFO"].to_s.start_with?(ENGINE_PATH_PREFIX)
 
+    # Host middleware may authenticate before the session-status controller.
+    env["devise.skip_trackable"] = true if ApiMaker::SessionStatusRequest.nonrenewing_refresh?(env)
+
     @app.call(env)
   end
 end

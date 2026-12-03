@@ -12,15 +12,36 @@ const shared = {}
 
 /**
  * @typedef {object} SessionStatusScope
- * @property {boolean} signed_in
+ * @property {string | number | null} [primaryKey]
+ * @property {boolean} signedIn
  */
 
 /**
  * @typedef {object} SessionStatusResult
  * @property {string} [csrf_token]
+ * @property {{renewSessionOnStatus?: boolean}} [devise]
  * @property {Record<string, SessionStatusScope>} scopes
  * @property {string} [shadow_session_token]
  */
+
+/**
+ * @typedef {Omit<SessionStatusResult, "devise" | "scopes"> & {
+ *   devise?: {renew_session_on_status?: boolean},
+ *   scopes: Record<string, {primary_key?: string | number | null, signed_in: boolean}>
+ * }} SessionStatusResponse
+ */
+
+/**
+ * @param {SessionStatusResponse} response
+ * @returns {SessionStatusResult}
+ */
+const normalizeSessionStatus = (response) => ({
+  ...response,
+  devise: {renewSessionOnStatus: response.devise?.renew_session_on_status},
+  scopes: Object.fromEntries(Object.entries(response.scopes).map(([name, scope]) => (
+    [name, {primaryKey: scope.primary_key, signedIn: scope.signed_in}]
+  )))
+})
 
 /**
  * @typedef {object} SessionStatusUpdaterArgs
@@ -49,6 +70,7 @@ export default class ApiMakerSessionStatusUpdater {
    */
   constructor(args = {}) {
     this.events = {}
+    this.sessionVersion = 0
     this.timeout = args.timeout || 600000
 
     if ("useMetaElement" in args) {
@@ -73,12 +95,12 @@ export default class ApiMakerSessionStatusUpdater {
 
   /** Re-checks session state when the browser comes back online. */
   connectOnlineEvent() {
-    window.addEventListener("online", this.updateSessionStatus, false)
+    window.addEventListener("online", this.checkSessionStatus, false)
   }
 
   /** Re-checks session state when the device wakes from sleep. */
   connectWakeEvent() {
-    wakeEvent(this.updateSessionStatus)
+    wakeEvent(this.checkSessionStatus)
   }
 
   /**
@@ -110,7 +132,7 @@ export default class ApiMakerSessionStatusUpdater {
 
     this.returnRefreshTimeout = setTimeout(() => {
       this.returnRefreshTimeout = undefined
-      this.updateSessionStatus()
+      this.checkSessionStatus()
     }, 50)
   }
 
@@ -121,7 +143,11 @@ export default class ApiMakerSessionStatusUpdater {
    * the meta but not this cache).
    */
   connectDeviseEvents() {
-    Devise.events().on("onDeviseSignIn", () => this.clearCsrfToken())
+    Devise.events().on("onDeviseSignIn", () => {
+      this.sessionVersion++
+      this.clearCsrfToken()
+    })
+    Devise.events().on("onDeviseSignOut", () => this.sessionVersion++)
   }
 
   async getCsrfToken() {
@@ -159,9 +185,10 @@ export default class ApiMakerSessionStatusUpdater {
 
   /**
    * Requests the latest backend session-status payload.
-   * @returns {Promise<SessionStatusResult>}
+   * @param {"GET" | "POST"} [method]
+   * @returns {Promise<SessionStatusResponse>}
    */
-  sessionStatus() {
+  sessionStatus(method = "POST") {
     return new Promise((resolve, reject) => {
       const host = config.getHost()
       let requestPath = ""
@@ -171,7 +198,7 @@ export default class ApiMakerSessionStatusUpdater {
       requestPath += "/api_maker/session_statuses"
 
       const xhr = new XMLHttpRequest()
-      xhr.open("POST", requestPath, true)
+      xhr.open(method, requestPath, true)
       xhr.onload = () => {
         if (xhr.status < 200 || xhr.status >= 300) {
           reject(new Error(`Session status request failed with code: ${xhr.status}`))
@@ -210,8 +237,11 @@ export default class ApiMakerSessionStatusUpdater {
     this.addEvent("onSignedOut", callback)
   }
 
-  /** Starts or refreshes the periodic session-status timer. */
-  startTimeout() {
+  /**
+   * Starts or refreshes the periodic session-status timer.
+   * @param {number} [timeout] Milliseconds between checks.
+   */
+  startTimeout(timeout = this.timeout) {
     logger.debug("startTimeout")
 
     if (this.updateTimeout)
@@ -219,10 +249,10 @@ export default class ApiMakerSessionStatusUpdater {
 
     this.updateTimeout = setTimeout(
       () => {
-        this.startTimeout()
-        this.updateSessionStatus()
+        this.startTimeout(timeout)
+        this.checkSessionStatus()
       },
-      this.timeout
+      timeout
     )
   }
 
@@ -230,6 +260,24 @@ export default class ApiMakerSessionStatusUpdater {
   stopTimeout() {
     if (this.updateTimeout)
       clearTimeout(this.updateTimeout)
+  }
+
+  /** Checks the session using the consumer's renewal policy. */
+  checkSessionStatus = async () => {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return
+    if (this.checkingSession) return
+
+    const renewSession = globalThis.apiMakerRenewSessionOnStatus ?? this.renewSessionOnStatus ?? true
+
+    if (!renewSession && !Devise.registeredScopes().some((scope) => Devise.current().getCurrentScope(scope))) return
+
+    this.checkingSession = true
+
+    try {
+      await this.updateSessionStatus(renewSession ? "POST" : "GET")
+    } finally {
+      this.checkingSession = false
+    }
   }
 
   /**
@@ -240,16 +288,18 @@ export default class ApiMakerSessionStatusUpdater {
    * were in flight, applying the stale result would clobber the fresh token.
    * Skip in that case, and log it: a silent skip is exactly what made this
    * failure mode invisible in bug reports.
+   * @param {"GET" | "POST"} [method]
    */
-  updateSessionStatus = async () => {
+  updateSessionStatus = async (method = "POST") => {
     logger.debug("updateSessionStatus")
 
     const csrfTokenAtRequestStart = this.currentMetaCsrfToken()
+    const sessionVersionAtRequestStart = this.sessionVersion
 
     let result
 
     try {
-      result = await this.sessionStatus()
+      result = await this.sessionStatus(method)
     } catch (error) {
       // A failed refresh must not silently keep a token that is already known
       // to be invalid. Surface it (a silent no-op here is exactly what made
@@ -259,15 +309,26 @@ export default class ApiMakerSessionStatusUpdater {
       return
     }
 
-    const csrfTokenAfterRequest = this.currentMetaCsrfToken()
-
-    if (csrfTokenAtRequestStart != csrfTokenAfterRequest) {
-      console.warn(`Skipping stale session-status result: csrf token changed during the request (${csrfTokenAtRequestStart} -> ${csrfTokenAfterRequest})`)
+    if (method === "GET" && sessionVersionAtRequestStart !== this.sessionVersion) return
+    if (csrfTokenAtRequestStart !== this.currentMetaCsrfToken()) {
+      console.warn("Skipping stale session-status result: csrf token changed during the request")
 
       return
     }
 
-    this.applyResult(result)
+    if (method === "GET" && Object.entries(normalizeSessionStatus(result).scopes).some(([scopeName, scope]) => this.scopeChanged(scopeName, scope))) {
+      // Devise clears expired credentials during the explicit refresh and the
+      // next sign-in needs the CSRF token for that new session.
+      try {
+        result = await this.sessionStatus("POST")
+      } catch {
+        // The probe still established that the locally cached identity expired.
+      }
+
+      if (sessionVersionAtRequestStart !== this.sessionVersion || csrfTokenAtRequestStart !== this.currentMetaCsrfToken()) return
+    }
+
+    this.applyResult(result, method === "GET")
   }
 
   /**
@@ -282,14 +343,21 @@ export default class ApiMakerSessionStatusUpdater {
   }
 
   /**
-   * @param {SessionStatusResult} result
+   * @param {SessionStatusResponse} response
+   * @param {boolean} [compareIdentity]
    * @returns {void}
    */
-  applyResult(result) {
+  applyResult(response, compareIdentity = false) {
+    const result = normalizeSessionStatus(response)
+
     logger.debug(() => `Result: ${JSON.stringify(result, null, 2)}`)
 
+    if (result.devise?.renewSessionOnStatus !== undefined) {
+      this.renewSessionOnStatus = result.devise.renewSessionOnStatus
+    }
+
     this.updateMetaElementsFromResult(result)
-    this.updateUserSessionsFromResult(result)
+    this.updateUserSessionsFromResult(result, compareIdentity)
   }
 
   /**
@@ -320,30 +388,46 @@ export default class ApiMakerSessionStatusUpdater {
   /**
    * Applies each returned scope status to the frontend Devise cache.
    * @param {SessionStatusResult} result
+   * @param {boolean} [compareIdentity]
    */
-  updateUserSessionsFromResult(result) {
+  updateUserSessionsFromResult(result, compareIdentity = false) {
     for (const scopeName in result.scopes) {
-      this.updateUserSessionScopeFromResult(scopeName, result.scopes[scopeName])
+      this.updateUserSessionScopeFromResult(scopeName, result.scopes[scopeName], compareIdentity)
     }
+  }
+
+  /**
+   * @param {string} scopeName
+   * @param {SessionStatusScope} scope
+   * @param {boolean} [compareIdentity]
+   * @returns {boolean} Whether the local identity is no longer active.
+   */
+  scopeChanged(scopeName, scope, compareIdentity = true) {
+    const currentUser = Devise.current().getCurrentScope(scopeName)
+
+    if (!currentUser) return false
+    if (!scope.signedIn) return true
+
+    const primaryKey = scope.primaryKey
+
+    return compareIdentity && primaryKey !== undefined && primaryKey !== null && String(primaryKey) !== String(currentUser.primaryKey())
   }
 
   /**
    * Applies one scope's signed-in state to the frontend Devise cache.
    * @param {string} scopeName
    * @param {SessionStatusScope} scope
+   * @param {boolean} [compareIdentity]
    */
-  updateUserSessionScopeFromResult(scopeName, scope) {
+  updateUserSessionScopeFromResult(scopeName, scope, compareIdentity = false) {
     const deviseIsSignedInMethodName = `is${inflection.camelize(scopeName)}SignedIn`
 
     if (!(deviseIsSignedInMethodName in Devise)) {
       throw new Error(`No such method in Devise: ${deviseIsSignedInMethodName}`)
     }
 
-    const currentlySignedIn = Devise[deviseIsSignedInMethodName]()
-    const signedInOnBackend = scope.signed_in
-
-    if (currentlySignedIn && !signedInOnBackend) {
-      logger.debug(() => `${inflection.camelize(scopeName)} signed in on frontend but not in backend!`)
+    if (this.scopeChanged(scopeName, scope, compareIdentity)) {
+      logger.debug(() => `${inflection.camelize(scopeName)} session changed on the backend`)
 
       Devise.setSignedOut({scope: scopeName})
       Devise.callSignOutEvent({scope: scopeName})

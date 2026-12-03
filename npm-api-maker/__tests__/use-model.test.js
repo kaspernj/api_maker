@@ -57,6 +57,9 @@ jest.unstable_mockModule("../src/use-updated-event.js", () => ({
   default: (...args) => mockUseUpdatedEvent(...args)
 }))
 
+// Load the module after registering the ESM mocks and outside the test timeout.
+const {default: useModel} = await import("../src/use-model.js")
+
 describe("useModel", () => {
   class FakeSchoolClass {
     static modelClassData() {
@@ -103,10 +106,9 @@ describe("useModel", () => {
     mockQueryFirst.mockReset()
   })
 
-  it("does not crash when query params are undefined and newIfNoId is used", async() => {
+  it("does not crash when query params are undefined and newIfNoId is used", () => {
     mockUseQueryParams.mockReturnValue(undefined)
 
-    const {default: useModel} = await import("../src/use-model.js")
     let result
 
     expect(() => {
@@ -123,10 +125,9 @@ describe("useModel", () => {
     })
   })
 
-  it("keeps async new-model defaults pending until they resolve", async() => {
+  it("keeps async new-model defaults pending until they resolve", () => {
     mockUseQueryParams.mockReturnValue(undefined)
 
-    const {default: useModel} = await import("../src/use-model.js")
     const result = useModel(FakeSchoolClass, {
       match: {params: {}},
       newIfNoId: {
@@ -137,10 +138,9 @@ describe("useModel", () => {
     expect(result.schoolClass).toBeUndefined()
   })
 
-  it("does not expose a stale loaded model after the query-param ID changes", async() => {
+  it("does not expose a stale loaded model after the query-param ID changes", () => {
     mockUseQueryParams.mockReturnValue({school_class_id: "new-school-class-id"})
 
-    const {default: useModel} = await import("../src/use-model.js")
     const result = useModel(FakeSchoolClass, {
       active: true,
       loadByQueryParam: ({queryParams}) => queryParams.school_class_id
@@ -151,10 +151,8 @@ describe("useModel", () => {
     expect(result.schoolClassNotFound).toBeUndefined()
   })
 
-  it("reloads the model when the update subscription connects for eventUpdated models", async() => {
+  it("reloads the model when the update subscription connects for eventUpdated models", () => {
     mockUseQueryParams.mockReturnValue({})
-
-    const {default: useModel} = await import("../src/use-model.js")
 
     useModel(FakeSchoolClass, {
       eventUpdated: true,
@@ -177,10 +175,8 @@ describe("useModel", () => {
     expect(props.onConnected).not.toBe(reloadModel)
   })
 
-  it("does not subscribe to update events when eventUpdated is not enabled", async() => {
+  it("does not subscribe to update events when eventUpdated is not enabled", () => {
     mockUseQueryParams.mockReturnValue({})
-
-    const {default: useModel} = await import("../src/use-model.js")
 
     useModel(FakeSchoolClass, {
       loadByQueryParam: () => "school-class-id"
@@ -207,7 +203,6 @@ describe("useModel", () => {
       })
     )
 
-    const {default: useModel} = await import("../src/use-model.js")
     useModel(FakeSchoolClass, {
       eventUpdated: true,
       loadByQueryParam: () => "school-class-id"
@@ -232,8 +227,6 @@ describe("useModel", () => {
     })
 
     mockQueryFirst.mockResolvedValue(loadedModel)
-
-    const {default: useModel} = await import("../src/use-model.js")
 
     useModel(FakeSchoolClass, {
       eventUpdated: true,

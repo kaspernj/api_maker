@@ -9,21 +9,14 @@ jest.unstable_mockModule("i18n-on-steroids/build/src/use-i18n.js", () => ({
   default: () => ({t: (key) => key})
 }))
 
-let InputsCheckbox
-let BootstrapCheckbox
-let events
-let ValidationErrors
-
 global.IS_REACT_ACT_ENVIRONMENT = true
 
+// Load these modules after registering the ESM mocks and outside timed hooks.
+const {default: InputsCheckbox} = await import("../src/inputs/checkbox.jsx")
+const {default: BootstrapCheckbox} = await import("../src/bootstrap/checkbox.jsx")
+const {default: events} = await import("../src/events.js")
+const {ValidationErrors} = await import("../src/validation-errors.js")
 const mountedRoots = []
-
-beforeAll(async() => {
-  InputsCheckbox = (await import("../src/inputs/checkbox.jsx")).default
-  BootstrapCheckbox = (await import("../src/bootstrap/checkbox.jsx")).default
-  events = (await import("../src/events.js")).default
-  ValidationErrors = (await import("../src/validation-errors.js")).ValidationErrors
-})
 
 function render(element) {
   const container = document.createElement("div")

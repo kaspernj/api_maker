@@ -37,7 +37,7 @@ describe("ApiMakerSessionStatusUpdater", () => {
       Object.defineProperty(document, "visibilityState", {configurable: true, get: () => "visible"})
 
       const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
-      const update = jest.spyOn(updater, "updateSessionStatus").mockResolvedValue(undefined)
+      const update = jest.spyOn(updater, "checkSessionStatus").mockResolvedValue(undefined)
 
       // visibilitychange + focus + pageshow can all fire together on return.
       updater.refreshOnReturnToForeground()
@@ -59,7 +59,7 @@ describe("ApiMakerSessionStatusUpdater", () => {
       Object.defineProperty(document, "visibilityState", {configurable: true, get: () => "hidden"})
 
       const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
-      const update = jest.spyOn(updater, "updateSessionStatus").mockResolvedValue(undefined)
+      const update = jest.spyOn(updater, "checkSessionStatus").mockResolvedValue(undefined)
 
       updater.refreshOnReturnToForeground()
       jest.advanceTimersByTime(60)
@@ -68,6 +68,85 @@ describe("ApiMakerSessionStatusUpdater", () => {
     } finally {
       jest.useRealTimers()
     }
+  })
+
+  it("uses the renewing POST by default", async() => {
+    Object.defineProperty(document, "visibilityState", {configurable: true, get: () => "visible"})
+    const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
+    const status = jest.spyOn(updater, "sessionStatus").mockResolvedValue({scopes: {}})
+
+    await updater.checkSessionStatus()
+
+    expect(status.mock.calls).toEqual([["POST"]])
+  })
+
+  describe("read-only browser checks", () => {
+    const currentUser = {primaryKey: () => 1}
+    const signedIn = {signed_in: true, primary_key: "1"}
+
+    beforeEach(() => {
+      globalThis.apiMakerRenewSessionOnStatus = false
+      Object.defineProperty(document, "visibilityState", {configurable: true, get: () => "visible"})
+      Devise.addUserScope("user")
+      jest.spyOn(Devise.current(), "getCurrentScope").mockReturnValue(currentUser)
+    })
+
+    afterEach(() => {
+      delete globalThis.apiMakerRenewSessionOnStatus
+    })
+
+    it("learns the renewal policy from status responses without a Rails page", async() => {
+      delete globalThis.apiMakerRenewSessionOnStatus
+      const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
+      const status = jest.spyOn(updater, "sessionStatus")
+        .mockResolvedValueOnce({devise: {renew_session_on_status: false}, scopes: {}})
+        .mockResolvedValueOnce({scopes: {user: signedIn}})
+
+      await updater.updateSessionStatus()
+      await updater.checkSessionStatus()
+
+      expect(status.mock.calls).toEqual([["POST"], ["GET"]])
+    })
+
+    it("uses only the GET probe when the same account is active", async() => {
+      const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
+      const status = jest.spyOn(updater, "sessionStatus").mockResolvedValue({scopes: {user: signedIn}})
+      const signOut = jest.spyOn(Devise, "setSignedOut")
+
+      await updater.checkSessionStatus()
+
+      expect(status.mock.calls).toEqual([["GET"]])
+      expect(signOut).not.toHaveBeenCalled()
+    })
+
+    it("refreshes CSRF and signs the stale browser account out when the backend account changed", async() => {
+      const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
+      const scopes = {user: {signed_in: true, primary_key: 2}}
+      const status = jest.spyOn(updater, "sessionStatus")
+        .mockResolvedValueOnce({scopes})
+        .mockResolvedValueOnce({scopes, csrf_token: "fresh"})
+      const signOut = jest.spyOn(Devise, "setSignedOut")
+
+      await updater.checkSessionStatus()
+
+      expect(status.mock.calls).toEqual([["GET"], ["POST"]])
+      expect(signOut).toHaveBeenCalledWith({scope: "user"})
+      expect(updater.csrfToken).toBe("fresh")
+    })
+
+    it("ignores an expired response from before a newer local sign-in", async() => {
+      const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
+      const status = jest.spyOn(updater, "sessionStatus").mockImplementation(async() => {
+        Devise.events().emit("onDeviseSignIn", {scope: "user"})
+        return {scopes: {user: {signed_in: false}}}
+      })
+      const signOut = jest.spyOn(Devise, "setSignedOut")
+
+      await updater.checkSessionStatus()
+
+      expect(status.mock.calls).toEqual([["GET"]])
+      expect(signOut).not.toHaveBeenCalled()
+    })
   })
 
   describe("updateSessionStatus rotation guard", () => {
