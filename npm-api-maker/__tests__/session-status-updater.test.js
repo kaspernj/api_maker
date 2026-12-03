@@ -134,6 +134,52 @@ describe("ApiMakerSessionStatusUpdater", () => {
       expect(updater.csrfToken).toBe("fresh")
     })
 
+    it("checks a hidden tab on resume and clears the stale account without sending a storage signal", async() => {
+      Object.defineProperty(document, "visibilityState", {configurable: true, get: () => "hidden"})
+      const addListener = jest.spyOn(document, "addEventListener")
+      const storageSignal = jest.spyOn(Storage.prototype, "setItem")
+      const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
+      const scopes = {user: {signed_in: true, primary_key: 2}}
+      const status = jest.spyOn(updater, "sessionStatus").mockResolvedValue({scopes})
+      const signOut = jest.spyOn(Devise, "setSignedOut")
+
+      expect(addListener).toHaveBeenCalledWith("resume", updater.checkSessionOnSignal)
+      await updater.checkSessionOnSignal()
+
+      expect(status.mock.calls).toEqual([["GET"], ["POST"]])
+      expect(signOut).toHaveBeenCalledWith({scope: "user"})
+      expect(storageSignal).not.toHaveBeenCalled()
+    })
+
+    it("verifies another tab's sign-out signal before changing the local session", async() => {
+      Object.defineProperty(document, "visibilityState", {configurable: true, get: () => "hidden"})
+      const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
+      const status = jest.spyOn(updater, "sessionStatus").mockResolvedValue({scopes: {user: signedIn}})
+      const signOut = jest.spyOn(Devise, "setSignedOut")
+
+      await updater.onOtherTabSignOut(new StorageEvent("storage", {key: Devise.signOutStorageKey, newValue: "1"}))
+
+      expect(status.mock.calls).toEqual([["GET"]])
+      expect(signOut).not.toHaveBeenCalled()
+    })
+
+    it("runs a fresh check when a sign-out signal arrives during an existing probe", async() => {
+      const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
+      const result = {scopes: {user: signedIn}}
+      let finishProbe
+      const status = jest.spyOn(updater, "sessionStatus")
+        .mockImplementationOnce(() => new Promise((resolve) => { finishProbe = resolve }))
+        .mockResolvedValue(result)
+
+      const pending = updater.checkSessionStatus()
+
+      await updater.checkSessionOnSignal()
+      finishProbe(result)
+      await pending
+
+      expect(status.mock.calls).toEqual([["GET"], ["GET"]])
+    })
+
     it("ignores an expired response from before a newer local sign-in", async() => {
       const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
       const status = jest.spyOn(updater, "sessionStatus").mockImplementation(async() => {
@@ -147,6 +193,16 @@ describe("ApiMakerSessionStatusUpdater", () => {
       expect(status.mock.calls).toEqual([["GET"]])
       expect(signOut).not.toHaveBeenCalled()
     })
+  })
+
+  it("signals an explicit sign-out to other browser tabs", () => {
+    const setItem = jest.spyOn(Storage.prototype, "setItem")
+    const removeItem = jest.spyOn(Storage.prototype, "removeItem")
+
+    Devise.callSignOutEvent({scope: "user"})
+
+    expect(setItem).toHaveBeenCalledWith(Devise.signOutStorageKey, "1")
+    expect(removeItem).toHaveBeenCalledWith(Devise.signOutStorageKey)
   })
 
   describe("updateSessionStatus rotation guard", () => {

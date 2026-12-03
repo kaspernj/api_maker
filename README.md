@@ -830,6 +830,11 @@ advancing the inactivity clock in this mode. Rails-rendered pages receive the
 policy from API Maker's data partial. Other clients learn it from their first
 status POST, which already honors the server setting.
 
+On browser resume and when another tab on the same origin signs out, the
+client checks with the server and compares the account identity. Tabs share
+only a sign-out signal via browser storage. When browser storage is
+unavailable, resume and periodic checks still apply.
+
 To enable periodic checks, call
 `SessionStatusUpdater.current().startTimeout(30000)` from the application entry
 point. If host middleware authenticates before Rails routing, call

@@ -51,13 +51,26 @@ class DeviseScope {
 
 /** ApiMakerDevise. */
 export default class ApiMakerDevise {
+  static signOutStorageKey = "api-maker:session-signed-out"
+
   /**
    * Emits the shared sign-out event payload for one scope.
    * @param {DeviseScopeArgs} args
+   * @param {boolean} [notifyOtherTabs]
    * @returns {void}
    */
-  static callSignOutEvent(args) {
+  static callSignOutEvent(args, notifyOtherTabs = true) {
     events.emit("onDeviseSignOut", {args})
+
+    if (!notifyOtherTabs || typeof window === "undefined") return
+
+    try {
+      // Other tabs receive the storage event. The signal contains no credentials.
+      window.localStorage.setItem(ApiMakerDevise.signOutStorageKey, "1")
+      window.localStorage.removeItem(ApiMakerDevise.signOutStorageKey)
+    } catch {
+      // Storage can be unavailable. Resume and periodic checks still work.
+    }
   }
 
   /** @returns {ApiMakerDevise} */
