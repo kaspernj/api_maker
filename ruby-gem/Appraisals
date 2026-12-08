@@ -1,7 +1,13 @@
-appraise "rails 6" do
-  gem "rails", "6.1.7.6"
-end
-
 appraise "rails 7" do
   gem "rails", "7.0.8"
+end
+
+appraise "rails 8" do
+  gem "rails", "8.1.4.1"
+
+  group :development, :test do
+    gem "sqlite3", "~> 2.1"
+    # The dummy app runs on SQLite; version 6 removed SQLite advisory locks.
+    gem "with_advisory_lock", "< 6"
+  end
 end
