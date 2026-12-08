@@ -8,6 +8,7 @@ class ApiMaker::Configuration
     :command_timeout,
     :devise_sign_in_enabled,
     :devise_sign_out_enabled,
+    :on_invalid_search_term,
     :on_thread_callbacks,
     :profiling,
     :react_native_path,

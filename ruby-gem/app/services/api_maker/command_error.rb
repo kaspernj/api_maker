@@ -30,6 +30,14 @@ module ApiMaker::CommandError
     INVALID_SEARCH_TERM_COUNTER[:count]
   end
 
+  def notify_invalid_search_term(error, collection:)
+    callback = ApiMaker::Configuration.current.on_invalid_search_term
+    callback&.call(command_class: self, model_class: collection&.klass, error:)
+  rescue StandardError => e
+    Rails.logger.error("API Maker invalid search term callback failed: #{e.class}")
+  end
+  private :notify_invalid_search_term
+
   def unpermitted_parameters?(error)
     error.is_a?(ActionController::UnpermittedParameters)
   end
