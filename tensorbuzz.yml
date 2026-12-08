@@ -31,13 +31,6 @@ builds:
       - cd ruby-gem/spec/dummy && bundle exec rails runner "ApiMaker::GenerateModelRecipes.execute!"
       - cd ruby-gem/spec/dummy && RAILS_ENV=development bin/shakapacker
     builds:
-      build_2:
-        name: RSpec Rails 6 Ruby 3.3.5
-        paths:
-          - ruby-gem/**
-          - api_maker_table_rubygem/**
-        script:
-          - cd ruby-gem && bundle exec appraisal generate && bundle exec appraisal install && bundle exec appraisal "rails 6" rspec --format documentation spec/api_maker spec/services spec/api_helpers spec/lib spec/requests
       build_3:
         name: RSpec Rails 7 Ruby 3.3.5
         paths:
@@ -45,8 +38,15 @@ builds:
           - api_maker_table_rubygem/**
         script:
           - cd ruby-gem && bundle exec appraisal generate && bundle exec appraisal install && bundle exec appraisal "rails 7" rspec --format documentation spec/api_maker spec/services spec/api_helpers spec/lib spec/requests
-      rails_6_chrome:
-        name: Chrome Rails 6 Ruby 3.3.5
+      rails_8_rspec:
+        name: RSpec Rails 8 Ruby 3.3.5
+        paths:
+          - ruby-gem/**
+          - api_maker_table_rubygem/**
+        script:
+          - cd ruby-gem && bundle exec appraisal generate && bundle exec appraisal install && bundle exec appraisal "rails 8" rspec --format documentation spec/api_maker spec/services spec/api_helpers spec/lib spec/requests
+      rails_8_chrome:
+        name: Chrome Rails 8 Ruby 3.3.5
         paths:
           - ruby-gem/**
           - api_maker_table_rubygem/**
@@ -54,9 +54,9 @@ builds:
           - "!npm-api-maker/example/**"
           - "!npm-api-maker/changelog.d/**"
         script:
-          - cd ruby-gem && bundle exec appraisal generate && bundle exec appraisal install && xvfb-run bundle exec appraisal "rails 6" rspec --format documentation spec/system
-      rails_6_firefox:
-        name: Firefox Rails 6 Ruby 3.3.5
+          - cd ruby-gem && bundle exec appraisal generate && bundle exec appraisal install && xvfb-run bundle exec appraisal "rails 8" rspec --format documentation spec/system
+      rails_8_firefox:
+        name: Firefox Rails 8 Ruby 3.3.5
         paths:
           - ruby-gem/**
           - api_maker_table_rubygem/**
@@ -66,7 +66,7 @@ builds:
         environment:
           SELENIUM_DRIVER: firefox
         script:
-          - cd ruby-gem && bundle exec appraisal generate && bundle exec appraisal install && bundle exec appraisal "rails 6" rspec --format documentation spec/system
+          - cd ruby-gem && bundle exec appraisal generate && bundle exec appraisal install && bundle exec appraisal "rails 8" rspec --format documentation spec/system
       rails_7_chrome:
         name: Chrome Rails 7 Ruby 3.3.5
         paths:

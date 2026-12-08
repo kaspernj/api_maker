@@ -1,0 +1,510 @@
+GIT
+  remote: https://github.com/kaspernj/worker_plugins.git
+  revision: 861fd28ff2bf118c6e32016a8dd99bd3225a29ce
+  ref: 861fd28
+  specs:
+    worker_plugins (0.0.12)
+
+PATH
+  remote: ..
+  specs:
+    api_maker (0.0.3)
+      active_record_better_dependent_error_messages (>= 0.0.3)
+      active_record_query_fixer (>= 0.0.15)
+      cancancan
+      dig_bang
+      rails (>= 6.0.0)
+      ransack
+      service_pattern (>= 1.0.5)
+      waitutil
+      with_advisory_lock
+
+PATH
+  remote: /home/dev/Development/api_maker/api_maker_table_rubygem
+  specs:
+    api_maker_table (0.1.1)
+      acts_as_list
+      rails (>= 6.0.0)
+      service_pattern
+      worker_plugins (>= 0.0.12)
+
+GEM
+  remote: https://rubygems.org/
+  specs:
+    action_text-trix (2.1.20)
+      railties
+    actioncable (8.1.4.1)
+      actionpack (= 8.1.4.1)
+      activesupport (= 8.1.4.1)
+      nio4r (~> 2.0)
+      websocket-driver (>= 0.6.1)
+      zeitwerk (~> 2.6)
+    actionmailbox (8.1.4.1)
+      actionpack (= 8.1.4.1)
+      activejob (= 8.1.4.1)
+      activerecord (= 8.1.4.1)
+      activestorage (= 8.1.4.1)
+      activesupport (= 8.1.4.1)
+      mail (>= 2.8.0)
+    actionmailer (8.1.4.1)
+      actionpack (= 8.1.4.1)
+      actionview (= 8.1.4.1)
+      activejob (= 8.1.4.1)
+      activesupport (= 8.1.4.1)
+      mail (>= 2.8.0)
+      rails-dom-testing (~> 2.2)
+    actionpack (8.1.4.1)
+      actionview (= 8.1.4.1)
+      activesupport (= 8.1.4.1)
+      nokogiri (>= 1.8.5)
+      rack (>= 2.2.4)
+      rack-session (>= 1.0.1)
+      rack-test (>= 0.6.3)
+      rails-dom-testing (~> 2.2)
+      rails-html-sanitizer (~> 1.6)
+      useragent (~> 0.16)
+    actiontext (8.1.4.1)
+      action_text-trix (~> 2.1.15)
+      actionpack (= 8.1.4.1)
+      activerecord (= 8.1.4.1)
+      activestorage (= 8.1.4.1)
+      activesupport (= 8.1.4.1)
+      globalid (>= 0.6.0)
+      nokogiri (>= 1.8.5)
+    actionview (8.1.4.1)
+      activesupport (= 8.1.4.1)
+      builder (~> 3.1)
+      erubi (~> 1.11)
+      rails-dom-testing (~> 2.2)
+      rails-html-sanitizer (~> 1.6, >= 1.7.2)
+    active-record-transactioner (0.0.7)
+    active_record_better_dependent_error_messages (0.0.3)
+      rails (>= 6.0.0)
+    active_record_query_fixer (0.0.16)
+      dig_bang
+    activejob (8.1.4.1)
+      activesupport (= 8.1.4.1)
+      globalid (>= 0.3.6)
+    activemodel (8.1.4.1)
+      activesupport (= 8.1.4.1)
+    activerecord (8.1.4.1)
+      activemodel (= 8.1.4.1)
+      activesupport (= 8.1.4.1)
+      timeout (>= 0.4.0)
+    activestorage (8.1.4.1)
+      actionpack (= 8.1.4.1)
+      activejob (= 8.1.4.1)
+      activerecord (= 8.1.4.1)
+      activesupport (= 8.1.4.1)
+      marcel (~> 1.0)
+    activesupport (8.1.4.1)
+      base64
+      bigdecimal
+      concurrent-ruby (~> 1.0, >= 1.3.1)
+      connection_pool (>= 2.2.5)
+      drb
+      i18n (>= 1.6, < 2)
+      json
+      logger (>= 1.4.2)
+      minitest (>= 5.1)
+      securerandom (>= 0.3)
+      tzinfo (~> 2.0, >= 2.0.5)
+      uri (>= 0.13.1)
+    acts_as_list (1.2.7)
+      activerecord (>= 6.1)
+      activesupport (>= 6.1)
+    addressable (2.10.0)
+      public_suffix (>= 2.0.2, < 8.0)
+    appraisal (2.5.0)
+      bundler
+      rake
+      thor (>= 0.14.0)
+    array_enumerator (0.0.10)
+    ast (2.4.3)
+    auto_autoloader (0.0.5)
+      string-cases
+    awesome_translations (0.0.67)
+      active-record-transactioner (>= 0.0.7)
+      array_enumerator (>= 0.0.10)
+      auto_autoloader (>= 0.0.4)
+      baza (>= 0.0.37)
+      baza_migrations (>= 0.0.1)
+      baza_models (>= 0.0.14)
+      rails (>= 6.0.0)
+      string-cases (>= 0.0.3)
+    base64 (0.3.0)
+    baza (0.0.39)
+      array_enumerator (>= 0.0.10)
+      auto_autoloader (>= 0.0.5)
+      datet (>= 0.0.25)
+      event_handler
+      simple_delegate (>= 0.0.2)
+      string-cases (>= 0.0.4)
+      wref (>= 0.0.11)
+    baza_migrations (0.0.3)
+      auto_autoloader
+      baza (~> 0.0.20)
+      string-cases (~> 0.0.1)
+    baza_models (0.0.15)
+      array_enumerator
+      auto_autoloader
+      baza
+      html_gen
+      simple_delegate
+      string-cases
+    bcrypt (3.1.22)
+    best_practice_project (0.0.12)
+      auto_autoloader (>= 0.0.5)
+    bigdecimal (4.1.3)
+    builder (3.3.0)
+    cancancan (3.7.1)
+    capybara (3.40.0)
+      addressable
+      matrix
+      mini_mime (>= 0.1.3)
+      nokogiri (~> 1.11)
+      rack (>= 1.6.0)
+      rack-test (>= 0.6.3)
+      regexp_parser (>= 1.5, < 3.0)
+      xpath (~> 3.2)
+    code_analyzer (0.7.2)
+      prism (>= 1.9.0)
+    coderay (1.1.3)
+    concurrent-ruby (1.3.8)
+    connection_pool (3.0.3)
+    crass (1.0.9)
+    date (3.6.0)
+    datet (0.0.25)
+    devise (5.0.4)
+      bcrypt (~> 3.0)
+      orm_adapter (~> 0.1)
+      railties (>= 7.0)
+      responders
+      warden (~> 1.2.3)
+    diff-lcs (1.6.2)
+    dig_bang (0.2.1)
+    dotenv (3.2.0)
+    dotenv-rails (3.2.0)
+      dotenv (= 3.2.0)
+      railties (>= 6.1)
+    drb (2.3.0)
+    erb (6.0.7)
+    erubi (1.13.1)
+    erubis (2.7.0)
+    event_handler (0.0.0)
+    factory_bot (6.7.0)
+      activesupport (>= 7.0.0)
+    factory_bot_rails (6.5.1)
+      factory_bot (~> 6.5)
+      railties (>= 6.1.0)
+    globalid (1.5.0)
+      activesupport (>= 6.1)
+    html_gen (0.0.16)
+      string-cases
+    htmlbeautifier (1.4.3)
+    i18n (1.15.2)
+      concurrent-ruby (~> 1.0)
+    io-console (0.9.5)
+    irb (1.19.0)
+      pp (>= 0.6.0)
+      prism (>= 1.3.0)
+      rdoc (>= 4.0.0)
+      reline (>= 0.4.2)
+    js-routes (2.0.8)
+      railties (>= 4)
+    json (3.2.0)
+    language_server-protocol (3.17.0.6)
+    lint_roller (1.1.0)
+    logger (1.7.0)
+    loofah (2.25.3)
+      crass (~> 1.0.2)
+      nokogiri (>= 1.19.5)
+    mail (2.9.1)
+      logger
+      mini_mime (>= 0.1.1)
+      net-imap
+      net-pop
+      net-smtp
+    marcel (1.2.1)
+    matrix (0.4.3)
+    method_source (1.1.0)
+    mini_mime (1.1.5)
+    minitest (6.1.0)
+      drb (~> 2.0)
+      prism (>= 1.5, < 3)
+    monetize (2.0.1)
+      money (~> 7.0)
+    money (7.1.1)
+      bigdecimal
+      i18n (~> 1.9)
+    money-rails (3.0.0)
+      activesupport (>= 7.0)
+      monetize (~> 2.0)
+      money (~> 7.0)
+      railties (>= 7.0)
+    net-imap (0.6.8)
+      date
+      net-protocol
+    net-pop (0.1.2)
+      net-protocol
+    net-protocol (0.4.0)
+      timeout
+    net-smtp (0.5.2)
+      net-protocol
+    nio4r (2.7.5)
+    nokogiri (1.19.7-x86_64-linux-gnu)
+      racc (~> 1.4)
+    orm_adapter (0.5.0)
+    ostruct (0.6.3)
+    package_json (0.2.0)
+    parallel (2.3.0)
+    parser (3.3.14.0)
+      ast (~> 2.4.1)
+      racc
+    pp (0.6.4)
+      prettyprint
+    prettyprint (0.2.1)
+    prism (2.1.0-x86_64-linux-gnu)
+    pry (0.16.1)
+      coderay (~> 1.1)
+      method_source (~> 1.0)
+      reline (>= 0.6.0)
+    pry-rails (0.3.11)
+      pry (>= 0.13.0)
+    public_activity (3.0.2)
+      actionpack (>= 6.1)
+      activerecord (>= 6.1)
+      i18n (>= 0.5.0)
+      railties (>= 6.1)
+    public_suffix (7.1.0)
+    puma (8.1.4)
+      nio4r (~> 2.0)
+    racc (1.8.1)
+    rack (3.2.9)
+    rack-proxy (2.0.2)
+      rack (>= 2.0, < 4)
+    rack-session (2.1.2)
+      base64 (>= 0.1.0)
+      rack (>= 3.0.0)
+    rack-test (2.3.0)
+      rack (>= 1.3)
+    rackup (2.3.1)
+      rack (>= 3)
+    rails (8.1.4.1)
+      actioncable (= 8.1.4.1)
+      actionmailbox (= 8.1.4.1)
+      actionmailer (= 8.1.4.1)
+      actionpack (= 8.1.4.1)
+      actiontext (= 8.1.4.1)
+      actionview (= 8.1.4.1)
+      activejob (= 8.1.4.1)
+      activemodel (= 8.1.4.1)
+      activerecord (= 8.1.4.1)
+      activestorage (= 8.1.4.1)
+      activesupport (= 8.1.4.1)
+      bundler (>= 1.15.0)
+      railties (= 8.1.4.1)
+    rails-dom-testing (2.3.0)
+      activesupport (>= 5.0.0)
+      minitest
+      nokogiri (>= 1.6)
+    rails-html-sanitizer (1.7.2)
+      loofah (~> 2.25, >= 2.25.3)
+      nokogiri (>= 1.15.7, != 1.16.7, != 1.16.6, != 1.16.5, != 1.16.4, != 1.16.3, != 1.16.2, != 1.16.1, != 1.16.0.rc1, != 1.16.0)
+    rails_best_practices (1.25.1)
+      activesupport
+      code_analyzer (~> 0.7.2)
+      erubis
+      i18n
+      json
+      ostruct
+      require_all (~> 3.0)
+      ruby-progressbar
+    railties (8.1.4.1)
+      actionpack (= 8.1.4.1)
+      activesupport (= 8.1.4.1)
+      irb (~> 1.13)
+      rackup (>= 1.0.0)
+      rake (>= 12.2)
+      thor (~> 1.0, >= 1.2.2)
+      tsort (>= 0.2)
+      zeitwerk (~> 2.6)
+    rainbow (3.1.1)
+    rake (13.4.2)
+    ransack (6.1.3)
+      activerecord (>= 8.1)
+      activesupport (>= 8.1)
+      i18n
+    rbs (4.2.0)
+      logger
+      prism (>= 1.6.0)
+      tsort
+    rdoc (8.1.0)
+      erb
+      prism (>= 1.6.0)
+      rbs (>= 4.0.0)
+      tsort
+    ref (2.0.0)
+    regexp_parser (2.13.4)
+    reline (0.7.0)
+      io-console (~> 0.5)
+    require_all (3.0.0)
+    responders (3.2.1)
+      actionpack (>= 7.0)
+      railties (>= 7.0)
+    rexml (3.4.6)
+    rspec-core (3.13.7)
+      rspec-support (~> 3.13.0)
+    rspec-expectations (3.13.6)
+      diff-lcs (>= 1.2.0, < 2.0)
+      rspec-support (~> 3.13.0)
+    rspec-mocks (3.13.9)
+      diff-lcs (>= 1.2.0, < 2.0)
+      rspec-support (~> 3.13.0)
+    rspec-rails (8.1.0)
+      actionpack (>= 7.2)
+      activesupport (>= 7.2)
+      railties (>= 7.2)
+      rspec-core (>= 3.13.0, < 5.0.0)
+      rspec-expectations (>= 3.13.0, < 5.0.0)
+      rspec-mocks (>= 3.13.0, < 5.0.0)
+      rspec-support (>= 3.13.0, < 5.0.0)
+    rspec-retry (0.6.2)
+      rspec-core (> 3.3)
+    rspec-support (3.13.8)
+    rubocop (1.93.0)
+      json (>= 2.3)
+      language_server-protocol (~> 3.17.0.2)
+      lint_roller (~> 1.1.0)
+      parallel (>= 1.10)
+      parser (>= 3.3.0.2)
+      rainbow (>= 2.2.2, < 4.0)
+      regexp_parser (>= 2.11.3, < 3.0)
+      rubocop-ast (>= 1.54.0, < 2.0)
+      ruby-progressbar (~> 1.7)
+      unicode-display_width (>= 2.4.0, < 4.0)
+    rubocop-ast (1.54.0)
+      ast (~> 2.4)
+      parser (>= 3.3.7.2)
+      prism (>= 1.7)
+      racc
+    rubocop-capybara (3.1.0)
+      lint_roller (~> 1.1)
+      rubocop (~> 1.89)
+    rubocop-factory_bot (2.28.0)
+      lint_roller (~> 1.1)
+      rubocop (~> 1.72, >= 1.72.1)
+    rubocop-performance (1.27.0)
+      lint_roller (~> 1.1)
+      rubocop (>= 1.89.0, < 2.0)
+      rubocop-ast (>= 1.47.1, < 2.0)
+    rubocop-rails (2.38.0)
+      activesupport (>= 4.2.0)
+      lint_roller (~> 1.1)
+      rack (>= 1.1)
+      rubocop (>= 1.89.0, < 2.0)
+      rubocop-ast (>= 1.44.0, < 2.0)
+    rubocop-rspec (3.11.0)
+      lint_roller (~> 1.1)
+      rubocop (~> 1.92)
+    rubocop-rspec_rails (2.33.0)
+      lint_roller (~> 1.1)
+      rubocop (~> 1.89)
+      rubocop-rspec (~> 3.5)
+    ruby-progressbar (1.13.0)
+    rubyzip (2.4.1)
+    securerandom (0.4.1)
+    selenium-webdriver (4.10.0)
+      rexml (~> 3.2, >= 3.2.5)
+      rubyzip (>= 1.2.2, < 3.0)
+      websocket (~> 1.0)
+    semantic_range (3.1.1)
+    service_pattern (1.0.10)
+    sexp_processor (4.17.6)
+    shakapacker (9.5.0)
+      activesupport (>= 5.2)
+      package_json
+      rack-proxy (>= 0.6.1)
+      railties (>= 5.2)
+      semantic_range (>= 2.3.0)
+    simple_delegate (0.0.4)
+    sqlite3 (2.10.2-x86_64-linux-gnu)
+    string-cases (0.0.4)
+    thor (1.5.0)
+    timeout (0.6.1)
+    tretry (0.0.4)
+    tsort (0.2.0)
+    tzinfo (2.0.6)
+      concurrent-ruby (~> 1.0)
+    tzinfo-data (1.2026.6)
+      tzinfo (>= 1.0.0)
+    unicode-display_width (3.3.0)
+      unicode-emoji (~> 4.3)
+    unicode-emoji (4.3.0)
+    uri (1.1.2)
+    useragent (0.16.11)
+    waitutil (0.2.1)
+    warden (1.2.9)
+      rack (>= 2.0.9)
+    webdrivers (5.3.1)
+      nokogiri (~> 1.6)
+      rubyzip (>= 1.3.0)
+      selenium-webdriver (~> 4.0, < 4.11)
+    websocket (1.2.11)
+    websocket-driver (0.9.2)
+      base64
+      websocket-extensions (>= 0.2.0)
+    websocket-extensions (0.3.0)
+    with_advisory_lock (5.3.0)
+      activerecord (>= 6.1)
+      zeitwerk (>= 2.6)
+    wref (0.0.11)
+      ref
+    xpath (3.2.0)
+      nokogiri (~> 1.8)
+    zeitwerk (2.8.3)
+
+PLATFORMS
+  x86_64-linux
+
+DEPENDENCIES
+  acts_as_list
+  api_maker!
+  api_maker_table!
+  appraisal
+  awesome_translations (>= 0.0.62)
+  best_practice_project
+  capybara
+  devise
+  dotenv-rails
+  factory_bot_rails
+  htmlbeautifier
+  js-routes (= 2.0.8)
+  minitest (>= 5.15)
+  money-rails
+  pry-rails
+  public_activity
+  puma
+  rails (= 8.1.4.1)
+  rails_best_practices
+  rspec-rails
+  rspec-retry
+  rubocop (>= 1.64.1)
+  rubocop-capybara (>= 2.21.0)
+  rubocop-factory_bot (>= 2.26.1)
+  rubocop-performance (>= 1.21.1)
+  rubocop-rails (>= 2.25.0)
+  rubocop-rspec (>= 3.0.1)
+  rubocop-rspec_rails (>= 2.30.0)
+  selenium-webdriver (>= 4.1.0)
+  sexp_processor (>= 4.16.0)
+  shakapacker (= 9.5.0)
+  sqlite3 (~> 2.1)
+  tretry
+  tzinfo-data
+  webdrivers (>= 5.3.1)
+  with_advisory_lock (< 6)
+  worker_plugins!
+
+BUNDLED WITH
+   2.3.15
