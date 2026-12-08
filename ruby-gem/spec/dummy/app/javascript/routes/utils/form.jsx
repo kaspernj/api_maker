@@ -1,9 +1,10 @@
 // @ts-check
-import {Form, FormInputs} from "formmeld"
-import Layout from "components/layout"
+import {Form, FormContext, FormInputs} from "formmeld"
+import {Pressable, TextInput, View} from "react-native"
 import React, {useCallback, useRef, useState} from "react"
+import InputsInput from "@kaspernj/api-maker/build/inputs/input"
+import Layout from "components/layout"
 import Text from "@kaspernj/api-maker/build/utils/text"
-import {TextInput, View} from "react-native"
 import memo from "set-state-compare/build/memo.js"
 
 const htmlFormProps = {
@@ -22,7 +23,10 @@ function RoutesUtilsForm() {
   }
 
   const form = formRef.current
+  const [formBound, setFormBound] = useState(false)
   const [submittedValue, setSubmittedValue] = useState("")
+
+  const bindForm = useCallback(() => setFormBound(true), [])
 
   /** @param {string} value */
   const onChangeText = useCallback((value) => {
@@ -34,6 +38,26 @@ function RoutesUtilsForm() {
     const value = form.getValue("name")
     setSubmittedValue(value || "")
   }, [form])
+
+  const firstNameInput = <InputsInput defaultValue="Admin" name="user[first_name]" />
+  const lateBoundInput = (
+    <FormContext.Provider value={formBound ? form : null}>
+      {firstNameInput}
+    </FormContext.Provider>
+  )
+
+  const bindingLabel = formBound ? "Form bound" : "Bind form"
+  const bindingControl = formBound ? (
+    <Text testID="utils-form-bound">
+      {bindingLabel}
+    </Text>
+  ) : (
+    <Pressable onPress={bindForm} testID="utils-form-bind">
+      <Text>
+        {bindingLabel}
+      </Text>
+    </Pressable>
+  )
 
   return (
     <Layout>
@@ -51,6 +75,8 @@ function RoutesUtilsForm() {
         <Text testID="utils-form-submitted-value">
           {submittedValue}
         </Text>
+        {lateBoundInput}
+        {bindingControl}
       </View>
     </Layout>
   )

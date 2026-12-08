@@ -17,4 +17,18 @@ describe "utils - form" do
     wait_for_and_find("[data-testid='utils-form-submit']").click
     wait_for_selector "[data-testid='utils-form-submitted-value']", exact_text: "Saved through provided form"
   end
+
+  it "preserves user edits when a Formmeld form binds after the field has mounted" do
+    login_as user
+    visit utils_form_path
+
+    field = wait_for_field("user[first_name]", with: "Admin")
+    field.set("Donald")
+    expect(field.value).to eq("Donald")
+
+    wait_for_and_find("[data-testid='utils-form-bind']").click
+    wait_for_selector "[data-testid='utils-form-bound']"
+
+    expect(field.value).to eq("Donald")
+  end
 end
