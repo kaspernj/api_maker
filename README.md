@@ -793,10 +793,11 @@ end
 
 ## Development
 
-Bundle all configurations.
+The test matrix covers Rails 7 and 8. From `ruby-gem/`, install both appraisal bundles:
 ```bash
-bundle exec appraisal bundle
+bundle exec appraisal install
 ```
+The Rails 8 bundle uses SQLite 2 and keeps `with_advisory_lock` below version 6 because the dummy app uses SQLite.
 
 Run a spec with all configurations.
 ```bash
