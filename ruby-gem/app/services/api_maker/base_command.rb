@@ -149,6 +149,7 @@ class ApiMaker::BaseCommand
         # log treatment instead of a bug report — while still being rejected
         # loudly rather than silently skipped.
         log_invalid_search_term_error(e, controller:)
+        notify_invalid_search_term(e, collection:)
       else
         Rails.logger.error e.message
         Rails.logger.error Rails.backtrace_cleaner.clean(e.backtrace).join("\n")

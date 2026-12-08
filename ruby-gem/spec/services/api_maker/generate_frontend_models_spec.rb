@@ -21,6 +21,7 @@ describe ApiMaker::GenerateFrontendModels do
         expect(task_content).to include("import Project from \"./project.js\"")
         expect(task_content).to include("export default class Task extends BaseModel")
         expect(task_content).to include("static modelClassData()")
+        expect(task_content).to include("@satisfies {import(\"@kaspernj/api-maker/build/base-model.js\").ModelClassDataType}")
         expect(task_content).to include("@returns {typeof modelClassData}")
         expect(task_content).to include("return modelClassData")
         expect(task_content).to include("\"default\": false,\n        \"name\": \"finished\"")

@@ -753,6 +753,23 @@ ApiMaker::Configuration.configure do |config|
 end
 ```
 
+Rejected Ransack searches return a per-command `invalid_search_term` error and
+do not call `on_error`. To observe those rejections, assign an optional
+`on_invalid_search_term` callable:
+
+```ruby
+ApiMaker::Configuration.configure do |config|
+  config.on_invalid_search_term = ->(command_class:, model_class:, error:) do
+    Rails.logger.info("Rejected search: #{command_class} #{model_class} (#{error.class})")
+  end
+end
+```
+
+`model_class` is `nil` for commands without a collection. The callback receives
+no command arguments or request object; the exception message may still contain
+client input. If the callback raises a `StandardError`, API Maker logs its class
+and continues processing the batch.
+
 # Use your own ability class
 
 You can customise the ability object.

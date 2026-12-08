@@ -35,12 +35,13 @@ import objectToFormData from "object-to-formdata"
 /** @typedef {Record<string, string | string[] | undefined>} ValidationResponseErrors */
 /**
  * @typedef {object} RelationshipDataType
- * @property {string} collectionName
- * @property {string} [foreignKey]
+ * @property {string} [className]
+ * @property {string | null} collectionName
+ * @property {string | null} [foreignKey]
  * @property {ReflectionMacro} macro
  * @property {string} name
- * @property {string} resource_name
- * @property {string} [through]
+ * @property {string | null} resource_name
+ * @property {string | null} [through]
  */
 /**
  * @typedef {object} ScopeDataType

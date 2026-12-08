@@ -92,6 +92,7 @@ private
     end
     lines.concat(relationship_import_lines(relationships:, model_class_name:))
     lines << ""
+    lines << %(/** @satisfies {import("@kaspernj/api-maker/build/base-model.js").ModelClassDataType} */)
     lines << "const modelClassData = #{model_class_data_json}"
     lines << ""
     lines << "/** Frontend model for #{model_class_name}. */"
