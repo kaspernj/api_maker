@@ -11,6 +11,7 @@ Notes:
 - When using `gh pr create/edit`, pass multi-line bodies with real newlines (not literal `\n`) so GitHub renders them correctly.
 - Before committing, review the current diff and propose commit message(s) grouped by logical change sets.
 - Prefer `describe` over `RSpec.describe` in specs.
+- Prefer browser system specs for user-visible behavior when it can be exercised reliably through the UI.
 - Prefer `expect(...).to receive(...)` over `allow(...)` in specs whenever the call is part of the behavior under test; reserve `allow` for background setup where call verification is intentionally irrelevant.
 - Do not add `# frozen_string_literal: true` to files.
 - Before adding RuboCop disable directives, check the existing repo RuboCop config first and prefer code that passes under that config without new disables; avoid review-only style churn.
