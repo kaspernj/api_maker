@@ -103,7 +103,7 @@ describe ApiMaker::ActionCableRequestContext do
     result = context.session_status_result
 
     expect(result).to include(
-      devise: {timeout_in: Devise.timeout_in.to_i},
+      devise: {renew_session_on_status: true, timeout_in: Devise.timeout_in.to_i},
       scopes: {
         "user" => {
           primary_key: user.id,
