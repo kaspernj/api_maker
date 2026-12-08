@@ -1,5 +1,5 @@
 // @ts-check
-import Routes from "../build/routes"
+import Routes from "../src/routes.js"
 
 const testRoutes = {
   routes: [
@@ -19,8 +19,8 @@ const fakeJsRoutes = {
   newDrinkPath: () => "/drinks/new",
   newDrinkUrl: () => "/drinks/new",
   editDrinkPath: (drinkId) => `/drinks/${drinkId}/edit`,
-  editDrinkUrl: (drinkId) => `https://localhost/drinks/${drinkId}/edit`,
-  drinkPath: (drinkId) => `/druiks/${drinkId}`,
+  editDrinkUrl: (drinkId, {host = "localhost"} = {}) => `https://${host}/drinks/${drinkId}/edit`,
+  drinkPath: (drink) => `/drinks/${drink.id()}`,
   drinkUrl: (drinkId) => `https://localhost/drinks/${drinkId}`,
   drinksPath: () => "/drinks",
   drinksUrl: () => "https://localhost/drinks",
@@ -44,5 +44,13 @@ describe("Routes", () => {
     const daRoute = routes.editDrinkUrl(5)
 
     expect(daRoute).toEqual("https://localhost/drinks/5/edit")
+  })
+
+  it("passes model objects through to generated path helpers", () => {
+    expect(routes.drinkPath({id: () => 5})).toEqual("/drinks/5")
+  })
+
+  it("passes URL options through to generated URL helpers", () => {
+    expect(routes.editDrinkUrl(5, {host: "drinks.example"})).toEqual("https://drinks.example/drinks/5/edit")
   })
 })

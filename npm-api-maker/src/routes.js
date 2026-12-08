@@ -2,15 +2,17 @@
 import * as inflection from "inflection"
 import {digg} from "diggerize"
 
-/** @typedef {string | number | boolean | null | undefined} RouteArgument */
+// Generated helpers also accept model objects, options, and arrays for glob parameters.
+/** @typedef {string | number | bigint | boolean | null | undefined | object} RouteArgument */
 /** @typedef {(...args: RouteArgument[]) => string} JsRouteFunction */
 /** @typedef {{name: string}} RouteDefinition */
 /** @typedef {{routes: RouteDefinition[]}} RouteDefinitions */
+/** @typedef {{jsRoutes: Record<string, JsRouteFunction>, locale?: string, routeDefinitions: RouteDefinitions}} RoutesArgs */
+/** @typedef {Record<`${string}Path` | `${string}Url`, JsRouteFunction>} RouteHelpers */
 
-/** Dynamic wrapper around generated JS routes. */
-export default class ApiMakerRoutes {
-  /** @param {{jsRoutes: Record<string, JsRouteFunction>, locale?: string, routeDefinitions: RouteDefinitions}} args */
-  constructor ({jsRoutes, locale, routeDefinitions}) {
+class Routes {
+  /** @param {RoutesArgs} args */
+  constructor({jsRoutes, locale, routeDefinitions}) {
     if (!jsRoutes) throw new Error("'jsRoutes' wasn't given")
 
     this.jsRoutes = jsRoutes
@@ -66,3 +68,10 @@ export default class ApiMakerRoutes {
     }
   }
 }
+
+// Each application supplies its route names at runtime. Expose the two helper
+// suffixes on the instance type while preserving the type of its other members.
+const RoutesWithHelpers = /** @type {new (args: RoutesArgs) => Routes & RouteHelpers} */ (Routes)
+
+/** Dynamic wrapper around generated JS routes. */
+export default class ApiMakerRoutes extends RoutesWithHelpers {}
