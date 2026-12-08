@@ -5,6 +5,7 @@ describe "api maker - invalid Ransack search term", type: :request do
 
   let(:user) { create(:user) }
   let!(:task) { create(:task, user:) }
+  let(:callback) { instance_double(Proc) }
   let(:csrf_token) do
     post "/api_maker/session_statuses"
     response.parsed_body.fetch("csrf_token")
@@ -57,7 +58,21 @@ describe "api maker - invalid Ransack search term", type: :request do
     expect(ApiMaker::Configuration.current).not_to have_received(:report_error)
   end
 
-  it "runs the rest of the batch when one index command carries an invalid search term" do
+  it "calls the opt-in callback with the rejected search's command and model classes" do
+    expect(ApiMaker::Configuration.current).to receive(:on_invalid_search_term).and_return(callback)
+    expect(callback).to receive(:call).with(
+      command_class: ApiMaker::IndexCommand, model_class: Task, error: having_attributes(message: "Invalid search term created_at_lte")
+    )
+
+    post_index({created_at_lte: 1.day.ago})
+
+    expect(response.parsed_body.dig("responses", "1", "data", "error_type")).to eq("invalid_search_term")
+  end
+
+  it "runs the rest of the batch even if the invalid search term callback fails" do
+    expect(ApiMaker::Configuration.current).to receive(:on_invalid_search_term).and_return(callback)
+    expect(callback).to receive(:call).and_raise("observer failed")
+
     post "/api_maker/commands", params: {pool: {index: {tasks: {"tasks-index" => {
       "1" => {args: {q: {created_at_lte: 1.day.ago}}, id: "1", primary_key: user.id},
       "2" => {args: {q: {created_at_lteq: 1.day.from_now}}, id: "2", primary_key: user.id}
