@@ -91,6 +91,7 @@ class Resources::UserResources < Resources::ApplicationResource
   attributes :id, :email, :custom_attribute
   attributes :calculated_attribute, selected_by_default: false
   attributes :secret_attribute, if: :signed_in_as_admin?
+  attributes :seconds_left, jsdoc_type: "number | null"
   collection_commands :count_users
   member_commands :calculate_age
   relationships :account, :tasks
@@ -752,6 +753,23 @@ ApiMaker::Configuration.configure do |config|
 end
 ```
 
+Rejected Ransack searches return a per-command `invalid_search_term` error and
+do not call `on_error`. To observe those rejections, assign an optional
+`on_invalid_search_term` callable:
+
+```ruby
+ApiMaker::Configuration.configure do |config|
+  config.on_invalid_search_term = ->(command_class:, model_class:, error:) do
+    Rails.logger.info("Rejected search: #{command_class} #{model_class} (#{error.class})")
+  end
+end
+```
+
+`model_class` is `nil` for commands without a collection. The callback receives
+no command arguments or request object; the exception message may still contain
+client input. If the callback raises a `StandardError`, API Maker logs its class
+and continues processing the batch.
+
 # Use your own ability class
 
 You can customise the ability object.
@@ -775,10 +793,11 @@ end
 
 ## Development
 
-Bundle all configurations.
+The test matrix covers Rails 7 and 8. From `ruby-gem/`, install both appraisal bundles:
 ```bash
-bundle exec appraisal bundle
+bundle exec appraisal install
 ```
+The Rails 8 bundle uses SQLite 2 and keeps `with_advisory_lock` below version 6 because the dummy app uses SQLite.
 
 Run a spec with all configurations.
 ```bash
@@ -809,3 +828,34 @@ Contribution directions go here.
 
 ## License
 The gem is available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).
+
+### Controlling session renewal during status checks
+
+Status checks renew sessions by default. To preserve the original inactivity
+deadline, set this option in a Rails initializer:
+
+```ruby
+ApiMaker::Configuration.configure do |config|
+  config.renew_session_on_status = false
+end
+```
+
+With renewal disabled, foreground, online, wake, and periodic checks use
+`GET /api_maker/session_statuses`. The GET returns each Devise scope's sign-in
+state and primary key without advancing its activity clock, setting a cookie,
+or persisting the shadow session. POST can still issue CSRF credentials without
+advancing the inactivity clock in this mode. Rails-rendered pages receive the
+policy from API Maker's data partial. Other clients learn it from their first
+status POST, which already honors the server setting.
+
+On browser resume and when another tab on the same origin signs out, the
+client checks with the server and compares the account identity. Tabs share
+only a sign-out signal via browser storage. When browser storage is
+unavailable, resume and periodic checks still apply.
+
+To enable periodic checks, call
+`SessionStatusUpdater.current().startTimeout(30000)` from the application entry
+point. If host middleware authenticates before Rails routing, call
+`ApiMaker::SessionStatusRequest.authenticate(request, scope: :user)` in place
+of calling Warden directly. The helper applies the status policy before
+authentication and preserves ordinary request behavior.

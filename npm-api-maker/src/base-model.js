@@ -4,6 +4,7 @@ import {ValidationErrors} from "./validation-errors.js"
 import {digg} from "diggerize"
 import Attribute from "./base-model/attribute.js" // eslint-disable-line sort-imports
 import AttributeNotLoadedError from "./attribute-not-loaded-error.js"
+import CableConnectionPool from "./cable-connection-pool.js"
 import CacheKeyGenerator from "./cache-key-generator.js"
 import Collection from "./collection.js"
 import CommandsPool from "./commands-pool.js"
@@ -34,12 +35,13 @@ import objectToFormData from "object-to-formdata"
 /** @typedef {Record<string, string | string[] | undefined>} ValidationResponseErrors */
 /**
  * @typedef {object} RelationshipDataType
- * @property {string} collectionName
- * @property {string} [foreignKey]
+ * @property {string} [className]
+ * @property {string | null} collectionName
+ * @property {string | null} [foreignKey]
  * @property {ReflectionMacro} macro
  * @property {string} name
- * @property {string} resource_name
- * @property {string} [through]
+ * @property {string | null} resource_name
+ * @property {string | null} [through]
  */
 /**
  * @typedef {object} ScopeDataType
@@ -552,6 +554,7 @@ const BaseModel = class BaseModel {
     if (response.model) {
       this._refreshModelFromResponse(response)
       this.changes = {}
+      CableConnectionPool.current().dispatchLocalMutation(this, "creates")
     }
 
     return {model: this, response}
@@ -589,6 +592,7 @@ const BaseModel = class BaseModel {
     if (response.model) {
       this._refreshModelDataFromResponse(response)
       this.changes = {}
+      CableConnectionPool.current().dispatchLocalMutation(this, "creates")
     }
 
     return {model: this, response}
@@ -612,6 +616,8 @@ const BaseModel = class BaseModel {
         this._refreshModelDataFromResponse(response)
         this.changes = {}
       }
+
+      CableConnectionPool.current().dispatchLocalMutation(this, "destroys")
 
       return {model: this, response}
     } else {
@@ -895,7 +901,7 @@ const BaseModel = class BaseModel {
    * @returns {void}
    */
   setNewModelData(model) {
-    if (!("modelData" in model)) throw new Error(`No modelData in model: ${JSON.stringify(model)}`)
+    if (model === null || model === undefined || !("modelData" in model)) throw new CustomError(`No modelData in model: ${JSON.stringify(model)}`)
 
     this.previousModelData = {...digg(this, "modelData")}
 
@@ -940,7 +946,10 @@ const BaseModel = class BaseModel {
   /** @returns {ModelClassDataType} */
   modelClassData() { return this.modelClass().modelClassData() }
 
-  /** @returns {Promise<void>} */
+  /**
+   * @returns {Promise<void>}
+   * @throws {Error} when the requery fails or the record can no longer be found
+   */
   async reload() {
     const params = this.collection && this.collection.params()
     const ransackParams = /** @type {import("./collection.js").CollectionRansackParams} */ ({})
@@ -963,6 +972,11 @@ const BaseModel = class BaseModel {
     }
 
     const model = await query.first()
+
+    if (!model) {
+      throw new CustomError(`Record not found while reloading ${this.modelClassData().name}#${this.primaryKey()}`)
+    }
+
     this.setNewModel(model)
     this.changes = {}
   }
@@ -1036,6 +1050,8 @@ const BaseModel = class BaseModel {
         this._refreshModelFromResponse(response)
         this.changes = {}
       }
+
+      CableConnectionPool.current().dispatchLocalMutation(this, "updates")
 
       return {response, model: this}
     } else {
@@ -1122,6 +1138,7 @@ const BaseModel = class BaseModel {
     if (response.model) {
       this._refreshModelFromResponse(response)
       this.changes = {}
+      CableConnectionPool.current().dispatchLocalMutation(this, "updates")
     }
 
     return {response, model: this}

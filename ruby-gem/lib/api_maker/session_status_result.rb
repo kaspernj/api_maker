@@ -22,6 +22,7 @@ class ApiMaker::SessionStatusResult
     {
       csrf_token:,
       devise: {
+        renew_session_on_status: ApiMaker::Configuration.current.renew_session_on_status,
         timeout_in: Devise.timeout_in.to_i
       },
       shadow_session_token:,

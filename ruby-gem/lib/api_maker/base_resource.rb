@@ -203,6 +203,7 @@ class ApiMaker::BaseResource
     relevant_rules.each do |relevant_rule|
       if relevant_rule.conditions.empty?
         handle_empty_conditions(
+          ability:,
           model_class:,
           reflection:,
           relationship:,
@@ -288,7 +289,7 @@ class ApiMaker::BaseResource
 
 private
 
-  def handle_empty_conditions(model_class:, reflection:, relationship:, target_model_class:)
+  def handle_empty_conditions(ability:, model_class:, reflection:, relationship:, target_model_class:)
     lookup_query = target_model_class
       .where("#{target_model_class.table_name}.#{reflection.foreign_key} = #{model_class.table_name}.#{model_class.primary_key}")
 

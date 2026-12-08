@@ -6,6 +6,7 @@ Notes:
 - Do not edit `build/` outputs manually; regenerate with the appropriate build command instead.
 - Do not force-add ignored `build/` outputs to git; keep PRs focused on source changes and let release/build workflows regenerate package artifacts.
 - When a debugging or implementation session reveals a reusable lesson, document it before finishing in this repo's README/docs, relevant skills, and the applicable `AGENTS.md` files.
+- Release npm-api-maker with `npm run release:patch` from the package directory after the feature is merged. Use the release task for the version bump instead of opening a bump-only PR.
 - Only run builds when releasing a new package; development runs against source files.
 - When using `gh pr create/edit`, pass multi-line bodies with real newlines (not literal `\n`) so GitHub renders them correctly.
 - Before committing, review the current diff and propose commit message(s) grouped by logical change sets.
@@ -27,6 +28,7 @@ Notes:
 - If `ruby-gem/scripts/run-system-spec.sh` fails, run the README system spec command manually from `ruby-gem/`.
 - In `ApiMaker::ModelContentGeneratorService`, handle Ransack allowlist runtime errors (`"Ransack needs ..."`) for associations/attributes/scopes by returning `[]` so frontend model generation does not crash on third-party models.
 - Do not “fix” flaky specs by only increasing waits/timeouts. First determine whether behavior regressed (for example, element never rendered) and collect/inspect CI artifacts before adjusting timing.
+- Use Capybara's selector waiting for browser state. `Timeout.timeout` around individual Selenium calls can interrupt an in-flight response and corrupt the shared browser session for later examples.
 - When waiting for a large incrementally rendered element count in system specs, wait for the final expected element with a single-result selector, then assert one browser-side `querySelectorAll(...).length` scalar; repeatedly transferring, serializing, or polling large node collections can starve browser rendering.
 - Avoid unnecessary defensive conditions for guaranteed contracts. Prefer failing fast over silently accepting impossible states.
 - In ApiMaker table workplace helpers and commands, `current_user` may legitimately be `nil` for websocket/content-parser requests; return `nil`/empty results for current-workplace lookups instead of dereferencing the user.
@@ -34,6 +36,8 @@ Notes:
 - Cache JSX object-literal props such as `dataSet` and `pressableProps` with typed module-level cache maps (`dataSets.name ||= {...}`) instead of recreating objects in render.
 - Keep `testID` values unique within a rendered screen/component so selectors stay unambiguous.
 - In Selenium/spec helpers, do not assume a `testID` selector points at the editable control itself; React Native Web may put the `testID` on a wrapper, so descend to the real `input`/`textarea`/checkbox element before typing or clearing.
+- Use camelCase for JavaScript fields and JSDoc properties. Normalize snake_case server response fields at the client boundary when the existing wire format must be preserved.
+- In Jest ESM tests, import modules that depend on `jest.unstable_mockModule` at module scope with top-level `await import(...)` after registering mocks. This keeps cold transforms out of timed tests and hooks.
 - In JavaScript class method definitions, use `methodName(args)` (no space before parentheses).
 - Keep single-tag JSDoc blocks on one line (for example `/** @returns {boolean} */`).
 - When tightening JSDoc types, do not mechanically replace `any` with `unknown`; prefer the real runtime contract, and only keep broad types when the value is genuinely opaque after inspection.
@@ -44,7 +48,8 @@ Notes:
 - In `npm-api-maker`, keep the checked-in `.npmrc` with `legacy-peer-deps=true` while the package targets ESLint 10 and `eslint-plugin-react` has not yet published an ESLint 10 peer range; remove that workaround only after the upstream peer support lands.
 - In `npm-api-maker`, keep peer-facing runtime imports that are needed by linked local/CI builds, lint, or tests (for example `react-native-vector-icons`, `flash-notifications`, `history`, and `i18n-on-steroids`) installed in `devDependencies` as well when tooling resolves modules from the package directory itself.
 - When regenerating `ruby-gem/spec/dummy/yarn.lock`, keep the linked `npm-api-maker` package in place and verify that every linked runtime dependency selector has a lock entry; Yarn can retain the linked package metadata while dropping its dependency graph if the lock is generated from an incomplete workspace.
-- In `npm-api-maker` source-map handling, normalize `stacktrace-parser` `trace.file` values before URL parsing or source-map lookup; Firefox/webpack async frames can arrive as `webpackAsyncContext@http://.../packs/js/react.js`, and using that raw string produces broken `.map` requests.
+- Keep the dummy app's Babel compiler, plugins, and runtime on the same major version. Its webpack resolution can pick the root runtime for `history`, which still imports Babel 7's `helpers/esm/extends`.
+- In `npm-api-maker` source-map handling, normalize parsed stack-frame file values (see `SourceMapsLoader#normalizeTraceFile`) before URL parsing or source-map lookup; Firefox/webpack async frames can arrive as `webpackAsyncContext@http://.../packs/js/react.js`, and using that raw string produces broken `.map` requests.
 - In `npm-api-maker` published `build/` code, `import.meta.webpackContext(...)` is safe to use as long as the call is invoked directly; webpack replaces the whole call with its context module at consumer build time. Do NOT reference bare `import.meta` in any other form (e.g. assigning `(import.meta)` to a local for a runtime guard) — raw `import.meta` survives into classic-script lazy chunks and throws `Cannot use 'import.meta' outside a module` at runtime.
 - In `on-location-changed`, `WithLocationPath` initializes `queryParams` synchronously from `globalThis.location.search` via `useState(params())`; `useQueryParams()` being `undefined` indicates a missing/explicitly-undefined provider, not a normal first-render hydration phase.
 

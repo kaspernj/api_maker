@@ -24,6 +24,7 @@ module ApiMaker
   autoload :Current, "#{dir}/current"
   autoload :CurrentCommand, "#{dir}/current_command"
   autoload :ExpectToBeAbleToHelper, "#{dir}/expect_to_able_to_helper"
+  autoload :ForceJsonAcceptMiddleware, "#{dir}/force_json_accept_middleware"
   autoload :IndividualCommand, "#{dir}/individual_command"
   autoload :Loader, "#{dir}/loader"
   autoload :MemoryStorage, "#{dir}/memory_storage"
@@ -41,6 +42,7 @@ module ApiMaker
   autoload :Serializer, "#{dir}/serializer"
   autoload :SessionShadowMiddleware, "#{dir}/session_shadow_middleware"
   autoload :SessionShadowStore, "#{dir}/session_shadow_store"
+  autoload :SessionStatusRequest, "#{dir}/session_status_request"
   autoload :SessionStatusResult, "#{dir}/session_status_result"
   autoload :SpecHelper, "#{dir}/spec_helper"
 end

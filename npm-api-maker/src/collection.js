@@ -16,7 +16,7 @@ import uniqunize from "uniqunize"
 /** @typedef {string | string[] | PreloadMap} PreloadValue */
 /** @typedef {Record<string, string | number | boolean | null | Array<string | number | boolean | null>>} CollectionSearchParamMap */
 /** @typedef {CollectionSearchParamMap | string[]} CollectionSearchParams */
-/** @typedef {Record<string, string | number | boolean | null>} CollectionRansackParams */
+/** @typedef {CollectionSearchParamMap} CollectionRansackParams */
 /**
  * @typedef {(
  *   string |
@@ -170,7 +170,7 @@ export default class ApiMakerCollection {
     return this
   }
 
-  /** @returns {Promise<ModelOf<MC>>} */
+  /** @returns {Promise<ModelOf<MC> | undefined>} */
   async first() {
     const models = await this.toArray()
     return models[0]
