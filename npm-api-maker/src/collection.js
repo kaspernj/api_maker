@@ -16,7 +16,7 @@ import uniqunize from "uniqunize"
 /** @typedef {string | string[] | PreloadMap} PreloadValue */
 /** @typedef {Record<string, string | number | boolean | null | Array<string | number | boolean | null>>} CollectionSearchParamMap */
 /** @typedef {CollectionSearchParamMap | string[]} CollectionSearchParams */
-/** @typedef {Record<string, string | number | boolean | null>} CollectionRansackParams */
+/** @typedef {CollectionSearchParamMap} CollectionRansackParams */
 /**
  * @typedef {(
  *   string |
