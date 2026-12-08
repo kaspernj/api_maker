@@ -9,40 +9,26 @@ jest.unstable_mockModule("i18n-on-steroids/build/src/use-i18n.js", () => ({
   default: () => ({t: (key) => key})
 }))
 
-let FormContext
-let FormInputs
-let InputsInput
-
 global.IS_REACT_ACT_ENVIRONMENT = true
 
-const mountedRoots = []
-
-beforeAll(async() => {
-  ({FormContext, FormInputs} = await import("formmeld"))
-  InputsInput = (await import("../src/inputs/input.jsx")).default
-})
-
-function render(element) {
-  const container = document.createElement("div")
-  const root = createRoot(container)
-
-  document.body.appendChild(container)
-  act(() => root.render(element))
-  mountedRoots.push({container, root})
-
-  return {container, root}
-}
-
-afterEach(() => {
-  while (mountedRoots.length > 0) {
-    const mounted = mountedRoots.pop()
-
-    act(() => mounted.root.unmount())
-    mounted.container.remove()
-  }
-})
+const {FormContext, FormInputs} = await import("formmeld")
+const {default: InputsInput} = await import("../src/inputs/input.jsx")
 
 describe("useRetargetedFieldValue", () => {
+  let container
+  let root
+
+  beforeEach(() => {
+    container = document.createElement("div")
+    document.body.appendChild(container)
+    root = createRoot(container)
+  })
+
+  afterEach(() => {
+    act(() => root.unmount())
+    container.remove()
+  })
+
   it("does not overwrite a user-edited field when the Formmeld form becomes available after mount", () => {
     const form = new FormInputs()
     const tree = (formValue) => (
@@ -51,7 +37,7 @@ describe("useRetargetedFieldValue", () => {
       </FormContext.Provider>
     )
 
-    const {container, root} = render(tree(null))
+    act(() => root.render(tree(null)))
     const input = container.querySelector("input")
 
     act(() => {
