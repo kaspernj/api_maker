@@ -91,6 +91,7 @@ class Resources::UserResources < Resources::ApplicationResource
   attributes :id, :email, :custom_attribute
   attributes :calculated_attribute, selected_by_default: false
   attributes :secret_attribute, if: :signed_in_as_admin?
+  attributes :seconds_left, jsdoc_type: "number | null"
   collection_commands :count_users
   member_commands :calculate_age
   relationships :account, :tasks
@@ -809,3 +810,34 @@ Contribution directions go here.
 
 ## License
 The gem is available as open source under the terms of the [MIT License](https://opensource.org/licenses/MIT).
+
+### Controlling session renewal during status checks
+
+Status checks renew sessions by default. To preserve the original inactivity
+deadline, set this option in a Rails initializer:
+
+```ruby
+ApiMaker::Configuration.configure do |config|
+  config.renew_session_on_status = false
+end
+```
+
+With renewal disabled, foreground, online, wake, and periodic checks use
+`GET /api_maker/session_statuses`. The GET returns each Devise scope's sign-in
+state and primary key without advancing its activity clock, setting a cookie,
+or persisting the shadow session. POST can still issue CSRF credentials without
+advancing the inactivity clock in this mode. Rails-rendered pages receive the
+policy from API Maker's data partial. Other clients learn it from their first
+status POST, which already honors the server setting.
+
+On browser resume and when another tab on the same origin signs out, the
+client checks with the server and compares the account identity. Tabs share
+only a sign-out signal via browser storage. When browser storage is
+unavailable, resume and periodic checks still apply.
+
+To enable periodic checks, call
+`SessionStatusUpdater.current().startTimeout(30000)` from the application entry
+point. If host middleware authenticates before Rails routing, call
+`ApiMaker::SessionStatusRequest.authenticate(request, scope: :user)` in place
+of calling Warden directly. The helper applies the status policy before
+authentication and preserves ordinary request behavior.

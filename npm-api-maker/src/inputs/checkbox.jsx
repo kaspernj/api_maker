@@ -1,11 +1,11 @@
 // @ts-check
 /* eslint-disable sort-imports */
-import React, {useMemo} from "react"
+import React, {useRef} from "react"
 import {digg} from "diggerize"
 import {ShapeComponent, shapeComponent} from "set-state-compare/build/shape-component.js"
-import {useForm} from "../form"
 import AutoSubmit from "./auto-submit.js"
 import PropTypes from "prop-types"
+import applyFormFieldValue from "./apply-form-field-value.js"
 import memo from "set-state-compare/build/memo.js"
 import useInput from "../use-input.js"
 import useUpdatedEvent from "../use-updated-event.js"
@@ -52,20 +52,21 @@ export default memo(shapeComponent(/** @augments {ShapeComponent<Props, State>} 
 
   setup() {
     const {autoRefresh, model} = this.p
-    const {inputProps, restProps: useInputRestProps} = useInput({props: this.props, wrapperOptions: {type: "checkbox"}})
-    const {defaultValue, name} = inputProps
+    const {fieldRegistration, form, inputProps, restProps: useInputRestProps} = useInput({props: this.props, wrapperOptions: {type: "checkbox"}})
 
-    this.form = useForm()
+    this.fieldRegistration = fieldRegistration
+    this.form = form
     this.inputProps = inputProps
+    this.lastSyncedValueRef = useRef(undefined)
     this.useInputRestProps = useInputRestProps
 
-    useMemo(() => {
-      if (name) {
-        this.tt.form?.setValue(name, defaultValue)
-      }
-    }, [])
-
     useUpdatedEvent(model, this.tt.onModelUpdated, {active: Boolean(autoRefresh && model)})
+  }
+
+  componentDidMount() {
+    // Track the value in the same representation as the checkbox (its checked
+    // state) so the edited-field guard in onModelUpdated compares like with like.
+    this.lastSyncedValueRef.current = Boolean(this.inputProps.defaultChecked)
   }
 
   render () {
@@ -105,36 +106,49 @@ export default memo(shapeComponent(/** @augments {ShapeComponent<Props, State>} 
   }
 
   onChanged = (...args) => {
-    const {form, inputProps} = this.tt
+    const {fieldRegistration, inputProps} = this.tt
     const {attribute, autoSubmit, model, onChange} = this.props
     const {name} = inputProps
 
     if (attribute && autoSubmit && model) new AutoSubmit({component: this}).autoSubmit()
 
-    if (form && name) {
-      const checked = args[0].target.checked
-
-      form.setValue(name, checked)
-    }
+    if (name) fieldRegistration.setValue(args[0].target.checked)
 
     if (onChange) onChange(...args)
   }
 
   onModelUpdated = (args) => {
-    const inputRef = digg(this.tt.inputProps, "ref")
+    const {attribute} = this.p
+    const newModel = digg(args, "model")
+    const newValue = newModel.readAttribute(attribute)
 
-    if (!inputRef.current) {
-      // This can happen if the component is being unmounted
+    const {form, inputProps} = this
+    const lastSynced = this.lastSyncedValueRef.current
+    const lastSyncedBool = lastSynced === undefined || lastSynced === null ? false : Boolean(lastSynced)
+
+    let currentBool
+    if (form && inputProps.name) {
+      const currentValue = form.getValue(inputProps.name)
+      currentBool = Boolean(currentValue)
+    } else {
+      const input = digg(inputProps, "ref", "current")
+      currentBool = input ? Boolean(input.checked) : false
+    }
+
+    // A re-sync that lands after the checkbox has already been toggled would
+    // reset the user's choice; keep the user's value.
+    if (currentBool !== lastSyncedBool) {
       return
     }
 
-    const {attribute} = this.p
-    const newModel = digg(args, "model")
-    const currentChecked = digg(inputRef, "current", "checked")
-    const newValue = newModel.readAttribute(attribute)
+    if (form && inputProps.name) {
+      form.setValue(inputProps.name, Boolean(newValue))
+    } else {
+      const input = digg(inputProps, "ref", "current")
 
-    if (currentChecked != newValue) {
-      inputRef.current.checked = newValue
+      if (input) applyFormFieldValue(input, newValue, {checkbox: true})
     }
+
+    this.lastSyncedValueRef.current = Boolean(newValue)
   }
 }))

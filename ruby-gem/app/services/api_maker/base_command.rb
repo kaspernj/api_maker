@@ -1,6 +1,10 @@
 class ApiMaker::BaseCommand
   ApiMaker::IncludeHelpers.execute!(klass: self)
 
+  class << self
+    include ApiMaker::CommandError
+  end
+
   attr_reader :api_maker_args, :collection, :collection_instance, :command, :commands, :command_response, :controller, :current_ability
   attr_accessor :execute_service_or_fail_response
 
@@ -28,22 +32,6 @@ class ApiMaker::BaseCommand
     execute!
   rescue ApiMaker::CommandFailedError => e
     command.fail(*e.api_maker_args, &e.api_maker_block)
-  end
-
-  def self.command_error_message(error)
-    if Rails.application.config.consider_all_requests_local
-      "#{error.class.name}: #{error.message}"
-    else
-      "Internal server error"
-    end
-  end
-
-  def self.command_error_type(error)
-    if error.is_a?(ApiMaker::IndividualCommand::NotFoundOrNoAccessError)
-      :not_found_or_no_access
-    else
-      :runtime_error
-    end
   end
 
   def self.execute_in_thread!(ability:, api_maker_args:, collection:, commands:, command_response:, controller:)
@@ -145,15 +133,38 @@ class ApiMaker::BaseCommand
         errors: [{message: command_error_message(e), type: error_type}]
       }
 
-      Rails.logger.error e.message
-      Rails.logger.error Rails.backtrace_cleaner.clean(e.backtrace).join("\n")
+      if missing_parameter?(e)
+        # A required parameter was absent from the client payload: this is a
+        # client-input error, not a server bug. Log it with attribution and a
+        # counter instead of reporting it as an application error, so a
+        # malformed payload neither escapes as a production bug report nor
+        # gets silently dropped — the command still answers with a named
+        # per-command error and the rest of the batch runs normally.
+        log_missing_parameter_error(e, controller:)
+      elsif invalid_search_term?(e)
+        # The same boundary one level deeper: Ransack rejected a search term the
+        # client built (STOE-199: q[:accessible_from_lte] on a competitions
+        # index, where Ransack only knows lteq). The key is the client's, not
+        # something the server got wrong, so it gets the same named-error-plus-
+        # log treatment instead of a bug report — while still being rejected
+        # loudly rather than silently skipped.
+        log_invalid_search_term_error(e, controller:)
+      else
+        Rails.logger.error e.message
+        Rails.logger.error Rails.backtrace_cleaner.clean(e.backtrace).join("\n")
 
-      ApiMaker::Configuration.current.report_error(
-        command:,
-        controller:,
-        error: e,
-        response: error_response
-      )
+        # Client contract errors stay loud for the caller (the command response
+        # above names the resource and the attribute) but are not server
+        # faults: reporting them would file a bug report for every client typo.
+        unless client_contract_error?(e)
+          ApiMaker::Configuration.current.report_error(
+            command:,
+            controller:,
+            error: e,
+            response: error_response
+          )
+        end
+      end
 
       command.error(error_response)
     end

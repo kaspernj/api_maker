@@ -5,12 +5,11 @@ import columnVisible from "./column-visible.js"
 import {digg} from "diggerize"
 import * as inflection from "inflection"
 import Logger from "../logger.js"
-import {ReadersWriterLock} from "epic-locks"
+import ReadersWriterLock from "epic-locks/build/readers-writer-lock.js"
 import {serialize as objectToFormData} from "object-to-formdata"
 // @ts-expect-error
 import {TableSetting} from "models.js"
-// @ts-expect-error
-import {v4 as uuidv4} from "uuid"
+import {nanoid} from "nanoid/non-secure"
 
 const logger = new Logger({name: "ApiMaker / TableSettings"})
 
@@ -218,7 +217,7 @@ export default class ApiMakerTableSettings {
     const variableName = `ApiMakerTableAnonymousUserId-${this.identifier()}`
 
     if (!(variableName in localStorage)) {
-      const generatedId = uuidv4()
+      const generatedId = nanoid()
 
       localStorage[variableName] = generatedId
     }
