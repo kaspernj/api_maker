@@ -1,6 +1,7 @@
 require "waitutil"
 
 module ApiMaker::SpecHelper # rubocop:disable Metrics/ModuleLength
+  autoload :BrowserSession, "#{__dir__}/spec_helper/browser_session"
   autoload :ExecuteCollectionCommand, "#{__dir__}/spec_helper/execute_collection_command"
   autoload :ExecuteMemberCommand, "#{__dir__}/spec_helper/execute_member_command"
 
