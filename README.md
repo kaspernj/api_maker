@@ -791,6 +791,35 @@ class MyAbility < ApiMaker::Ability
 end
 ```
 
+## Fast sign-in for Rails system specs
+
+For apps using Devise and Capybara with Selenium, API Maker provides an opt-in
+`login_as(user)` helper that writes and verifies the browser's session without
+submitting a sign-in form. It rotates the session ID, as Warden does,
+so late responses for the old session cannot overwrite the signed-in cookie.
+
+Add `gem "rack_session_access", group: :test` to your Gemfile. In
+`config/environments/test.rb`, inside `Rails.application.configure`, add:
+
+```ruby
+config.middleware.use ApiMaker::SpecHelper::BrowserSession::Middleware
+```
+
+Replace any existing `config.middleware.use RackSessionAccess::Middleware`
+line in that environment with the line above. Then in `spec/rails_helper.rb`:
+
+```ruby
+RSpec.configure do |config|
+  config.include ApiMaker::SpecHelper::BrowserSession, type: :system
+end
+```
+
+When migrating from Warden's system-spec `login_as`, remove that helper's
+inclusion for the examples that should use API Maker's helper. After calling
+`login_as(user)`, visit the page under test. `update_rack_session({...})` can
+edit other session keys without rotating the session. Use the UI sign-in form
+when the sign-in flow is part of the behavior under test.
+
 ## Development
 
 The test matrix covers Rails 7 and 8. From `ruby-gem/`, install both appraisal bundles:
