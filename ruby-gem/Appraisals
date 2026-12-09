@@ -1,9 +1,17 @@
 appraise "rails 7" do
   gem "rails", "7.0.8"
+
+  group :test do
+    gem "api_maker_table", path: "../api_maker_table_rubygem"
+  end
 end
 
 appraise "rails 8" do
   gem "rails", "8.1.4.1"
+
+  group :test do
+    gem "api_maker_table", path: "../api_maker_table_rubygem"
+  end
 
   group :development, :test do
     gem "sqlite3", "~> 2.1"

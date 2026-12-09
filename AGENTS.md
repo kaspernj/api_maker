@@ -31,6 +31,7 @@ Notes:
 - Do not “fix” flaky specs by only increasing waits/timeouts. First determine whether behavior regressed (for example, element never rendered) and collect/inspect CI artifacts before adjusting timing.
 - Use Capybara's selector waiting for browser state. `Timeout.timeout` around individual Selenium calls can interrupt an in-flight response and corrupt the shared browser session for later examples.
 - When waiting for a large incrementally rendered element count in system specs, wait for the final expected element with a single-result selector, then assert one browser-side `querySelectorAll(...).length` scalar; repeatedly transferring, serializing, or polling large node collections can starve browser rendering.
+- When a system spec exercises a configurable threshold, set a small threshold in the dummy app and test just across it. Keep large fixtures for specs that actually measure large workloads.
 - Avoid unnecessary defensive conditions for guaranteed contracts. Prefer failing fast over silently accepting impossible states.
 - In ApiMaker table workplace helpers and commands, `current_user` may legitimately be `nil` for websocket/content-parser requests; return `nil`/empty results for current-workplace lookups instead of dereferencing the user.
 - Before adding fallback logic for hook/context timing, inspect the provider source first; do not assume first-render hydration gaps without source confirmation.

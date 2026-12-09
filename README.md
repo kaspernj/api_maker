@@ -828,6 +828,10 @@ bundle exec appraisal install
 ```
 The Rails 8 bundle uses SQLite 2 and keeps `with_advisory_lock` below version 6 because the dummy app uses SQLite.
 
+TensorBuzz installs both appraisal bundles in its shared setup build. The Ruby
+test jobs use the checked-in appraisal gemfiles and inherit the installed
+gems. Keep the appraisal gemfiles and lockfiles portable across checkout paths.
+
 Run a spec with all configurations.
 ```bash
 bundle exec appraisal rspec
