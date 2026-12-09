@@ -55,13 +55,7 @@ end
 group :test do
   gem "rack_session_access"
 
-  if File.exist?("/home/build/project/api_maker_table_rubygem")
-    gem "api_maker_table", path: "/home/build/project/api_maker_table_rubygem"
-  elsif File.exist?("/home/dev/Development/api_maker/api_maker_table_rubygem")
-    gem "api_maker_table", path: "/home/dev/Development/api_maker/api_maker_table_rubygem"
-  elsif File.exist?("/home/dev/api_maker/api_maker_table_rubygem")
-    gem "api_maker_table", path: "/home/dev/api_maker/api_maker_table_rubygem"
-  end
-
+  # Bundler evaluates the dummy app's symlink using the symlink's __dir__.
+  gem "api_maker_table", path: File.expand_path("../api_maker_table_rubygem", File.dirname(File.realpath(__FILE__))) # rubocop:disable Style/Dir
   gem "worker_plugins", git: "https://github.com/kaspernj/worker_plugins.git", ref: "861fd28"
 end
