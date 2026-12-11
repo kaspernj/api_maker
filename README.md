@@ -520,12 +520,19 @@ First include this in your layout, so JS can know which user is signed in:
   <%= render "/api_maker/data" %>
 ```
 
-Then you can do like this in JS:
+Register the scope once in the app's shared Devise module. Passing the frontend
+model class gives the returned `current` accessor the type `User | null`.
+
 ```js
 import Devise from "@kaspernj/api-maker/build/devise.js"
+import User from "models/user.js"
 
-console.log(`The current user has this email: ${Devise.currentUser().email()}`)
+export const {current: currentUser, isSignedIn: isUserSignedIn} = Devise.addUserScope("user", {}, User)
 ```
+
+Import `currentUser` and `isUserSignedIn` from that shared module. The legacy
+`Devise.currentUser()` and `Devise.isUserSignedIn()` helpers are still installed
+by registration.
 
 ## Events from the backend
 

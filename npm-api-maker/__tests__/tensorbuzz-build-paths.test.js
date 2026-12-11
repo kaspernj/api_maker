@@ -7,10 +7,9 @@ const parentBuild = config.builds.setup
 const childBuilds = parentBuild.builds
 
 /**
- * Models the `paths` grammar the patterns in tensorbuzz.yml actually use: a `dir/**` entry is
- * anchored at the repository root and covers everything below it. Any other glob form is
- * rejected so this guard cannot silently match something the product's matcher would treat
- * differently.
+ * Models the paths used in tensorbuzz.yml. Literal paths match exactly, and
+ * `dir/**` entries cover a repository-relative directory and its descendants.
+ * Other glob forms are rejected.
  *
  * @param {string} pattern One `paths` entry as written in tensorbuzz.yml, `!` prefix included.
  * @param {string} path Repository-relative changed path.
@@ -19,13 +18,14 @@ const childBuilds = parentBuild.builds
 const patternBodyCoversPath = (pattern, path) => {
   const body = pattern.startsWith("!") ? pattern.slice(1) : pattern
 
-  if (!body.endsWith("/**")) {
+  const recursive = body.endsWith("/**")
+  const literalPath = recursive ? body.slice(0, -3) : body
+
+  if ((/[*?[\]{}()]/).test(literalPath)) {
     throw new Error(`Unsupported path pattern in tensorbuzz.yml: ${pattern}`)
   }
 
-  const directory = body.slice(0, -3)
-
-  return path == directory || path.startsWith(`${directory}/`)
+  return path === literalPath || (recursive && path.startsWith(`${literalPath}/`))
 }
 
 /**
@@ -151,6 +151,10 @@ describe("TensorBuzz build path filters", () => {
       },
       {changedPath: "npm-api-maker/example/App.tsx", running: ["Jest", "ESLint", "Expo Doctor", "Typecheck"]},
       {changedPath: "npm-api-maker/changelog.d/20261109-example.md", running: ["Jest", "ESLint", "Expo Doctor", "Typecheck"]},
+      {
+        changedPath: "tensorbuzz.yml",
+        running: ["RSpec Rails 7 Ruby 3.3.5", "RSpec Rails 8 Ruby 3.3.5", ...browserLanes]
+      },
       {changedPath: "README.md", running: []}
     ]
 
