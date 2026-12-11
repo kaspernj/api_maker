@@ -13,7 +13,7 @@ class ApiMaker::CollectionLoader < ApiMaker::ApplicationService
     set_query
 
     if params[:count]
-      count = @query.size
+      count = ApiMaker::PostgresJitControl.within_count(@query) { @query.size }
       count = count.length if count.is_a?(Hash)
 
       succeed!(count:)
@@ -148,11 +148,15 @@ class ApiMaker::CollectionLoader < ApiMaker::ApplicationService
     # just to call `length` - O(records) rows transferred for a single number,
     # which is very slow on large tables.
     if count_query.values[:group].present? || count_query.values[:distinct].present?
-      model_class.connection.select_value("SELECT COUNT(*) FROM (#{count_query.to_sql}) AS api_maker_count_query").to_i
+      ApiMaker::PostgresJitControl.within_count(count_query) do
+        model_class.connection.select_value("SELECT COUNT(*) FROM (#{count_query.to_sql}) AS api_maker_count_query").to_i
+      end
     else
-      count = count_query.count
-      count = count.length if count.is_a?(Hash)
-      count
+      ApiMaker::PostgresJitControl.within_count(count_query) do
+        count = count_query.count
+        count = count.length if count.is_a?(Hash)
+        count
+      end
     end
   end
 end
