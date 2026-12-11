@@ -741,6 +741,35 @@ On top of the Ruby-level watchdog, the timeout is also applied as a session-leve
 
 The guard runs inside each command's own execution thread (via `ApiMaker::CommandResponse#with_thread`), so the session variable is set on the same connection that issues the command's SQL — including in the default threaded runtime where each command thread checks out its own connection. If a command exceeds the timeout, `ApiMaker::CommandTimeoutError` propagates from its thread through `join_threads` into the channel so the worker aborts instead of continuing to run and apply side effects after the client has already received the timeout response. Detection is per connection pool (cached). Other adapters (e.g. SQLite) only get the Ruby watchdog.
 
+## PostgreSQL JIT control for collection counts
+
+PostgreSQL's `jit` setting controls just-in-time compilation of query plans. For collection counts that carry many authorization EXISTS predicates, compilation can dominate the execution time — in Nemoa's production counters it was attributed about 94% of the runtime of a contacts count, and the same count on fixture data ran in 1,607 ms with 170 compiled functions versus 0.422 ms with JIT off. `ApiMaker::PostgresJitControl` runs opted-in counts with `jit = off`, leaving every other query on its existing execution path.
+
+The control is opt-in and scoped to a model/resource or a single relation:
+
+```ruby
+ApiMaker::Configuration.configure do |config|
+  # Model scope: every collection count for these models runs with JIT off.
+  # Accepts model classes, resource classes, or class-name strings.
+  config.postgres_jit_off_models << Contact
+end
+```
+
+```ruby
+# Relation scope: only the counts of this one relation run with JIT off.
+Contact.where(...).extending(ApiMaker::PostgresJitControl::Counts)
+```
+
+Explicit counts (`count: true`) and the pagination count paths (`meta.count`, `meta.totalCount`, `meta.totalPages`, including the grouped/distinct subquery count) all run under the control. The SQL predicates, the count results, and the page-fetch execution are unchanged.
+
+Semantics:
+
+- While a count runs, `SET LOCAL jit = off` applies within the connection's current transaction — a savepoint inside an outer transaction, or a new transaction when none is open — and the previous value is restored before the block returns or raises. An enclosing transaction keeps its own setting, and pooled connections never see the setting leak.
+- The count is planned fresh under the local setting even when the adapter's prepared-statement cache is enabled, so a cached generic plan compiled with JIT on is not reused.
+- On adapters that are not PostgreSQL, or on PostgreSQL versions without the `jit` setting (< 13), counts run unchanged.
+
+The PostgreSQL behavior is verified end to end with `ruby-gem/scripts/verify_postgres_jit_control.rb` (run it against a PostgreSQL database you can spare; it needs the `pg` gem and drops its own probe table).
+
 ## Reporting errors
 
 Add an intializer with something like this:
