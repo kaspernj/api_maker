@@ -30,6 +30,7 @@ module ApiMaker
   autoload :MemoryStorage, "#{dir}/memory_storage"
   autoload :ModelExtensions, "#{dir}/model_extensions"
   autoload :PermittedParamsArgument, "#{dir}/permitted_params_argument"
+  autoload :PostgresJitControl, "#{dir}/postgres_jit_control"
   autoload :Preloader, "#{dir}/preloader"
   autoload :PreloaderBase, "#{dir}/preloader_base"
   autoload :PreloaderBelongsTo, "#{dir}/preloader_belongs_to"
