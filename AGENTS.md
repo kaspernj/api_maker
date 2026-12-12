@@ -34,6 +34,7 @@ Notes:
 - When a system spec exercises a configurable threshold, set a small threshold in the dummy app and test just across it. Keep large fixtures for specs that actually measure large workloads.
 - Avoid unnecessary defensive conditions for guaranteed contracts. Prefer failing fast over silently accepting impossible states.
 - In ApiMaker table workplace helpers and commands, `current_user` may legitimately be `nil` for websocket/content-parser requests; return `nil`/empty results for current-workplace lookups instead of dereferencing the user.
+- For relationship-based abilities, verify both the instance check and the `accessible_by` query. A `belongs_to` foreign key belongs to the source record, and a singular association must be checked for presence rather than with `any?`.
 - Before adding fallback logic for hook/context timing, inspect the provider source first; do not assume first-render hydration gaps without source confirmation.
 - Cache JSX object-literal props such as `dataSet` and `pressableProps` with typed module-level cache maps (`dataSets.name ||= {...}`) instead of recreating objects in render.
 - Keep `testID` values unique within a rendered screen/component so selectors stay unambiguous.

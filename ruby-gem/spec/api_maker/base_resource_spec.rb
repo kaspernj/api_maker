@@ -38,6 +38,22 @@ describe ApiMaker::BaseResource do
       expect_to_be_able_to user_ability, task3_detail, [:test_accessible_by]
       expect_not_to_be_able_to user_ability, task2_detail, [:test_accessible_by]
     end
+
+    it "grants unconditional access through a belongs_to association only when the target exists" do
+      assigned_task = create(:task, user:)
+      unassigned_task = create(:task, user: nil)
+
+      expect_any_instance_of(Resources::UserResource).to receive(:abilities) do |resource|
+        resource.can :read, User
+      end
+
+      expect_any_instance_of(Resources::TaskResource).to receive(:abilities) do |resource|
+        resource.can_access_through ability: :read, relationship: :user
+      end
+
+      expect_to_be_able_to user_ability, assigned_task, [:read]
+      expect_not_to_be_able_to user_ability, unassigned_task, [:read]
+    end
   end
 
   describe "#can_access_through_accessible_model" do
