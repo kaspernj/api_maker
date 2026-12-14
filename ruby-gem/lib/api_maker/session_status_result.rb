@@ -25,6 +25,7 @@ class ApiMaker::SessionStatusResult
         renew_session_on_status: ApiMaker::Configuration.current.renew_session_on_status,
         timeout_in: Devise.timeout_in.to_i
       },
+      frontend_version: ApiMaker::FrontendVersion.current,
       shadow_session_token:,
       scopes:
     }

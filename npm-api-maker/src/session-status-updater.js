@@ -4,6 +4,7 @@ import Devise from "./devise.js"
 import Logger from "./logger.js"
 import config from "./config.js"
 import wakeEvent from "wake-event"
+import {trackFrontendVersion} from "./frontend-version.js" // eslint-disable-line sort-imports
 
 const logger = new Logger({name: "ApiMaker / SessionStatusUpdater"})
 const shared = {}
@@ -22,6 +23,7 @@ const shared = {}
  * @property {{renewSessionOnStatus?: boolean}} [devise]
  * @property {Record<string, SessionStatusScope>} scopes
  * @property {string} [shadow_session_token]
+ * @property {string} [frontend_version]
  */
 
 /**
@@ -379,6 +381,8 @@ export default class ApiMakerSessionStatusUpdater {
     const result = normalizeSessionStatus(response)
 
     logger.debug(() => `Result: ${JSON.stringify(result, null, 2)}`)
+
+    trackFrontendVersion(response.frontend_version)
 
     if (result.devise?.renewSessionOnStatus !== undefined) {
       this.renewSessionOnStatus = result.devise.renewSessionOnStatus
