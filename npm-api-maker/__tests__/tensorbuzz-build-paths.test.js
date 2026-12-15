@@ -131,8 +131,8 @@ describe("TensorBuzz build path filters", () => {
 
   it("skips the lanes that cannot be affected by a path-local change", () => {
     const browserLanes = [
-      "Chrome Rails 6 Ruby 3.3.5",
-      "Firefox Rails 6 Ruby 3.3.5",
+      "Chrome Rails 8 Ruby 3.3.5",
+      "Firefox Rails 8 Ruby 3.3.5",
       "Chrome Rails 7 Ruby 3.3.5",
       "Firefox Rails 7 Ruby 3.3.5"
     ]
@@ -143,11 +143,11 @@ describe("TensorBuzz build path filters", () => {
       },
       {
         changedPath: "ruby-gem/lib/api_maker/model.rb",
-        running: ["RSpec Rails 6 Ruby 3.3.5", "RSpec Rails 7 Ruby 3.3.5", ...browserLanes, "Rubocop", "Rails Best Practices"]
+        running: ["RSpec Rails 7 Ruby 3.3.5", "RSpec Rails 8 Ruby 3.3.5", ...browserLanes, "Rubocop", "Rails Best Practices"]
       },
       {
         changedPath: "api_maker_table_rubygem/lib/api_maker_table.rb",
-        running: ["RSpec Rails 6 Ruby 3.3.5", "RSpec Rails 7 Ruby 3.3.5", ...browserLanes]
+        running: ["RSpec Rails 7 Ruby 3.3.5", "RSpec Rails 8 Ruby 3.3.5", ...browserLanes]
       },
       {changedPath: "npm-api-maker/example/App.tsx", running: ["Jest", "ESLint", "Expo Doctor", "Typecheck"]},
       {changedPath: "npm-api-maker/changelog.d/20261109-example.md", running: ["Jest", "ESLint", "Expo Doctor", "Typecheck"]},

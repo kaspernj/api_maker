@@ -13,7 +13,7 @@ class ApiMaker::CollectionLoader < ApiMaker::ApplicationService
     set_query
 
     if params[:count]
-      count = @query.size
+      count = ApiMaker::PostgresJitControl.within_count(@query) { @query.size }
       count = count.length if count.is_a?(Hash)
 
       succeed!(count:)
@@ -78,20 +78,19 @@ class ApiMaker::CollectionLoader < ApiMaker::ApplicationService
   def include_pagination_data(response, collection)
     return if params[:page].blank?
 
-    countable_collection = collection.except(:distinct).except(:group).except(:select).except(:order)
-
-    Rails.logger.debug { "API maker: CollectionLoader total pages for #{model_class.name}" }
-    total_pages = ApiMaker::TotalPages.execute!(query: countable_collection)
-
-    Rails.logger.debug { "API maker: CollectionLoader total count for #{model_class.name}" }
-    total_count = ApiMaker::TotalCount.execute!(query: countable_collection)
+    # One COUNT for every meta field that needs a total. Asking each service for
+    # its own count ran the same COUNT(*) three times per paginated request, which
+    # is very expensive on collections whose authorization scope is an OR of
+    # correlated EXISTS subqueries.
+    count = query_count
+    per_page = ApiMaker::PerPage.execute!(query: collection)
 
     response[:meta] = {
-      count: query_count,
+      count:,
       currentPage: ApiMaker::CurrentPage.execute!(query: collection),
-      perPage: ApiMaker::PerPage.execute!(query: collection),
-      totalCount: total_count,
-      totalPages: total_pages
+      perPage: per_page,
+      totalCount: count,
+      totalPages: (count / per_page) + 1
     }
   end
 
@@ -148,11 +147,15 @@ class ApiMaker::CollectionLoader < ApiMaker::ApplicationService
     # just to call `length` - O(records) rows transferred for a single number,
     # which is very slow on large tables.
     if count_query.values[:group].present? || count_query.values[:distinct].present?
-      model_class.connection.select_value("SELECT COUNT(*) FROM (#{count_query.to_sql}) AS api_maker_count_query").to_i
+      ApiMaker::PostgresJitControl.within_count(count_query) do
+        model_class.connection.select_value("SELECT COUNT(*) FROM (#{count_query.to_sql}) AS api_maker_count_query").to_i
+      end
     else
-      count = count_query.count
-      count = count.length if count.is_a?(Hash)
-      count
+      ApiMaker::PostgresJitControl.within_count(count_query) do
+        count = count_query.count
+        count = count.length if count.is_a?(Hash)
+        count
+      end
     end
   end
 end

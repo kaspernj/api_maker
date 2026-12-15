@@ -27,6 +27,28 @@ describe "bootstrap - live table - worker_plugins workplace" do
     )
   end
 
+  def wait_for_overlay_opacity(overlay)
+    page.evaluate_async_script(<<~JS, overlay)
+      const [overlay, done] = arguments
+      const opacity = () => Number(getComputedStyle(overlay).opacity)
+      let frame
+      const timeout = setTimeout(() => {
+        cancelAnimationFrame(frame)
+        done(opacity())
+      }, 2000)
+      const checkFrame = () => {
+        const value = opacity()
+        if (value > 0.1) {
+          clearTimeout(timeout)
+          done(value)
+        } else {
+          frame = requestAnimationFrame(checkFrame)
+        }
+      }
+      frame = requestAnimationFrame(checkFrame)
+    JS
+  end
+
   it "creates a workplace link when a per-row checkbox is checked and removes it when unchecked" do
     task1
     task2
@@ -126,55 +148,38 @@ describe "bootstrap - live table - worker_plugins workplace" do
     task2
 
     login_as user_admin
-    visit bootstrap_live_table_path(workplace: true, delay_query_ms: 800)
+    visit bootstrap_live_table_path(workplace: true)
 
     wait_for_selector model_row_selector(task1)
     wait_for_action_cable_to_connect
+    wait_for_selector "#{overlay_selector}[data-overlay-state='idle']", visible: :all
 
-    # Kick off a heavy action — overlay should fade in and cover the table
-    # while the backend resolves.
-    wait_for_and_find(check_all_selector).click
+    # Hold the workplace action itself; delaying the table query does not slow this command.
+    release_action = Queue.new
+    expect_any_instance_of(Commands::Workplaces::AddQuery).to receive(:execute!).and_wrap_original do |original|
+      raise "Workplace action was not released by the spec" unless release_action.pop(timeout: Capybara.default_max_wait_time)
 
-    wait_for_selector "#{overlay_selector}[data-overlay-state='blocking']", visible: :all
-    overlay = find(overlay_selector, visible: :all)
-
-    # `pointer-events: auto` is the visible-coverage invariant — if the
-    # overlay is blocking clicks through to the table, it's rendered on top
-    # with hit-testing enabled. Unlike opacity (which animates), this flips
-    # instantly when state transitions, so it's a reliable signal.
-    expect(overlay).to match_style("pointer-events" => "auto")
-
-    # Opacity is driven by an Animated.timing over 150 ms. On small
-    # datasets the whole blocking window can be shorter than the fade, so
-    # we poll for *any* non-zero opacity value rather than waiting for it
-    # to settle at 1 — we just need proof the overlay visibly faded in,
-    # not that it completed the full animation.
-    observed_visible = false
-    observed_opacity = 0.0
-    Timeout.timeout(3) do
-      loop do
-        value = overlay.style("opacity").fetch("opacity").to_f
-        observed_opacity = [observed_opacity, value].max
-        if observed_opacity > 0.1
-          observed_visible = true
-          break
-        end
-        sleep 0.02
-      end
+      original.call
     end
-    expect(observed_visible).to(be(true), "overlay opacity never rose above 0.1 (max seen: #{observed_opacity})")
 
-    # The overlay must physically cover the table — at minimum not collapse
-    # to a zero-sized node.
-    rect = overlay.rect
-    expect(rect.width).to be > 50
-    expect(rect.height).to be > 50
+    begin
+      wait_for_and_find(check_all_selector).click
+      overlay = find("#{overlay_selector}[data-overlay-state='blocking']", visible: :all)
+      expect(wait_for_overlay_opacity(overlay)).to be > 0.1
+      expect(overlay).to match_style("pointer-events" => "auto")
+      rect = overlay.rect
+      expect(rect.width).to be > 50
+      expect(rect.height).to be > 50
+    ensure
+      release_action << true
+    end
 
     # When the action resolves the overlay must actually go away, not just
     # drop its state flag. Opacity animates back to 0 and pointer-events to
     # "none" so clicks reach the table again.
-    expect(page).to have_css("#{overlay_selector}[data-overlay-state='idle']", visible: :all)
+    overlay = find("#{overlay_selector}[data-overlay-state='idle']", visible: :all)
     expect(overlay).to match_style({"opacity" => "0"}, wait: 2)
     expect(overlay).to match_style("pointer-events" => "none")
+    wait_for_selector "#{checkbox_selector(task1)}[data-checked='true']"
   end
 end

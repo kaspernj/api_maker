@@ -2,7 +2,7 @@
 
 source "https://rubygems.org"
 
-gem "rails", "6.1.7.6"
+gem "rails", "8.1.4.1"
 
 group :development, :test do
   gem "acts_as_list"
@@ -31,16 +31,18 @@ group :development, :test do
   gem "rubocop-rspec_rails", ">= 2.30.0"
   gem "selenium-webdriver", ">= 4.1.0"
   gem "shakapacker", "9.5.0"
-  gem "sqlite3", "1.7.3"
+  gem "sqlite3", "~> 2.1"
   gem "tretry"
   gem "tzinfo-data"
   gem "webdrivers", ">= 5.3.1"
   gem "minitest", ">= 5.15"
   gem "sexp_processor", ">= 4.16.0"
+  gem "with_advisory_lock", "< 6"
 end
 
 group :test do
-  gem "api_maker_table", path: "/home/dev/Development/api_maker/api_maker_table_rubygem"
+  gem "rack_session_access"
+  gem "api_maker_table", path: "../../api_maker_table_rubygem"
   gem "worker_plugins", git: "https://github.com/kaspernj/worker_plugins.git", ref: "861fd28"
 end
 

@@ -28,6 +28,12 @@ import ApiMakerConfig from "@kaspernj/api-maker/build/config.js"
 ApiMakerConfig.setHistory(history)
 ApiMakerConfig.setModal(() => Modal)
 
+// Exercise the warning in system specs without rendering thousands of rows.
+const dangerousRowCountThreshold = new URLSearchParams(window.location.search).get("dangerous_row_count_threshold")
+if (dangerousRowCountThreshold !== null) {
+  ApiMakerConfig.setDangerousRowCountThreshold(Number(dangerousRowCountThreshold))
+}
+
 // Devise
 import Devise from "@kaspernj/api-maker/build/devise.js"
 

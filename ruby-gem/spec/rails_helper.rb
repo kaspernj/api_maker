@@ -4,6 +4,9 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "dummy/config/environment"
 # Prevent database truncation if the environment is production
 abort("The Rails environment is running in production mode!") if Rails.env.production?
+
+# Rails 8 loads routes lazily. Devise defines controller methods when the routes are drawn.
+Rails.application.reload_routes!
 require "rspec/rails"
 # Add additional requires below this line. Rails is not loaded until this point!
 
@@ -14,7 +17,6 @@ require "money-rails"
 MoneyRails::Hooks.init
 
 require "active_record_better_dependent_error_messages"
-require "api_helpers/api_maker_helpers"
 require "cancancan"
 require "cancan/matchers"
 require "devise"
