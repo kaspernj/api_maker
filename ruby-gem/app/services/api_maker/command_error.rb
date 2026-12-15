@@ -22,6 +22,12 @@ module ApiMaker::CommandError
   # part the client has to fix.
   INVALID_SEARCH_TERM_PATTERN = /\A(Invalid search term|No valid predicate for) (\S+)\z/
 
+  # Ransack >= 6.1 rejects a malformed grouping, condition, attribute, value or
+  # sort shape instead of stringifying it and searching for something else
+  # (nodes/node.rb). The message names the node and the class it found — never
+  # the value — so the node is the part that tells the client which key to fix.
+  INVALID_ARGUMENT_PATTERN = /\AInvalid argument \((\S+)\) supplied (?:for|to) (.+)\z/
+
   def missing_parameter_count
     MISSING_PARAMETER_COUNTER[:count]
   end
@@ -64,13 +70,25 @@ module ApiMaker::CommandError
   def invalid_search_term?(error)
     return true if defined?(Ransack::InvalidSearchError) && error.is_a?(Ransack::InvalidSearchError)
 
-    error.is_a?(ArgumentError) && INVALID_SEARCH_TERM_PATTERN.match?(error.message.to_s)
+    message = error.message.to_s
+
+    error.is_a?(ArgumentError) && (INVALID_SEARCH_TERM_PATTERN.match?(message) || INVALID_ARGUMENT_PATTERN.match?(message))
   end
 
-  # The offending key named by Ransack's message, or nil for the ransack errors
-  # that carry no key ("Invalid combinator ...").
+  # The offending key named by Ransack's message, or the node a malformed shape
+  # was rejected in, or nil for the ransack errors that carry neither
+  # ("Invalid combinator ...").
   def invalid_search_term_name(error)
-    INVALID_SEARCH_TERM_PATTERN.match(error.message.to_s)&.[](2)
+    message = error.message.to_s
+    key = INVALID_SEARCH_TERM_PATTERN.match(message)&.[](2)
+
+    return key if key
+
+    match = INVALID_ARGUMENT_PATTERN.match(message)
+
+    return nil unless match
+
+    "#{match[2]} (#{match[1]} supplied)"
   end
 
   # Unpermitted parameters are a client-input problem, not a server bug: the
