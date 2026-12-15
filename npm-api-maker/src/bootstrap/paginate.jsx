@@ -8,6 +8,7 @@ import Result from "../result.js"
 import Text from "../utils/text"
 import instanceOfClassName from "../instance-of-class-name.js"
 import memo from "set-state-compare/build/memo.js"
+import {parseQueryParams} from "../query-params-parse.js"
 import propTypesExact from "prop-types-exact"
 import qs from "qs"
 import urlEncode from "../url-encode.js"
@@ -85,7 +86,7 @@ export default memo(shapeComponent(/** @augments {ShapeComponent<Props, State>} 
       pageKey = "page"
     }
 
-    const currentParams = qs.parse(globalThis.location.search.substr(1))
+    const currentParams = parseQueryParams(globalThis.location.search)
     currentParams[pageKey] = pageNumber
     const newParams = qs.stringify(currentParams, {encoder: urlEncode})
     const newPath = `${location.pathname}?${newParams}`

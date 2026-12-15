@@ -1,5 +1,6 @@
 // @ts-check
 import Params from "../build/params.js"
+import {digg} from "diggerize"
 
 describe("Params", () => {
   describe("change", () => {
@@ -36,6 +37,19 @@ describe("Params", () => {
           name_cont: "kasper"
         }
       })
+    })
+
+    it("keeps a search group deeper than the qs default depth", () => {
+      delete global.location
+
+      global.location = {
+        search: "?orders_q[g][group][c][rule][a][0s][name]=description&orders_page=1"
+      }
+
+      const result = Params.parse()
+
+      expect(digg(result, "orders_q", "g", "group", "c", "rule", "a", "0s", "name")).toEqual("description")
+      expect(digg(result, "orders_page")).toEqual("1")
     })
   })
 })
