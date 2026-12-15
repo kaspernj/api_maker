@@ -1,7 +1,7 @@
 {
   "name": "@kaspernj/api-maker",
   "type": "module",
-  "version": "1.0.2197",
+  "version": "1.0.2198",
   "description": "My new module",
   "files": [
     "build/**"
