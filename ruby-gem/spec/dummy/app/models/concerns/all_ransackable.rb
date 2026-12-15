@@ -4,14 +4,8 @@ module AllRansackable
   end
 
   module ClassMethods
-    # Old version of method from Ransack 3
     def ransackable_attributes(_auth_object = nil)
-      @ransackable_attributes ||= if Ransack::SUPPORTS_ATTRIBUTE_ALIAS
-        column_names + _ransackers.keys + _ransack_aliases.keys +
-          attribute_aliases.keys
-      else
-        column_names + _ransackers.keys + _ransack_aliases.keys
-      end
+      @ransackable_attributes ||= (column_names + _ransackers.keys + _ransack_aliases.keys + attribute_aliases.keys).uniq
     end
 
     # Old version of method from Ransack 3

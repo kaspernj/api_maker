@@ -10,6 +10,7 @@ class ApiMaker::Configuration
     :devise_sign_out_enabled,
     :on_invalid_search_term,
     :on_thread_callbacks,
+    :postgres_jit_off_models,
     :profiling,
     :react_native_path,
     :renew_session_on_status,
@@ -39,6 +40,7 @@ class ApiMaker::Configuration
     self.command_timeout = DEFAULT_COMMAND_TIMEOUT
     self.devise_sign_in_enabled = true
     self.devise_sign_out_enabled = true
+    self.postgres_jit_off_models = []
     self.renew_session_on_status = true
     self.request_concurrency_mode = :auto
     self.threadding = true

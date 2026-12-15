@@ -203,6 +203,7 @@ class ApiMaker::BaseResource
     relevant_rules.each do |relevant_rule|
       if relevant_rule.conditions.empty?
         handle_empty_conditions(
+          ability:,
           model_class:,
           reflection:,
           relationship:,
@@ -288,14 +289,15 @@ class ApiMaker::BaseResource
 
 private
 
-  def handle_empty_conditions(model_class:, reflection:, relationship:, target_model_class:)
+  def handle_empty_conditions(ability:, model_class:, reflection:, relationship:, target_model_class:)
     lookup_query = target_model_class
-      .where("#{target_model_class.table_name}.#{reflection.foreign_key} = #{model_class.table_name}.#{model_class.primary_key}")
+      .where(relationship_join_condition(model_class:, reflection:))
 
     exists_sql = "EXISTS (#{lookup_query.to_sql})"
 
     can ability, model_class, [exists_sql] do |model|
-      model.__send__(relationship).any?
+      related = model.__send__(relationship)
+      reflection.collection? ? related.any? : related.present?
     end
   end
 
@@ -326,12 +328,12 @@ private
       "SELECT 1 " \
       "FROM #{reflection.klass.table_name} " \
       "WHERE " \
-      "#{nested_raw_sql_condition(model_class:, reflection:)} AND " \
+      "#{relationship_join_condition(model_class:, reflection:)} AND " \
       "(#{relationship_sql})" \
       ")"
   end
 
-  def nested_raw_sql_condition(model_class:, reflection:)
+  def relationship_join_condition(model_class:, reflection:)
     if reflection.macro == :belongs_to
       "#{reflection.klass.table_name}.#{reflection.join_primary_key} = #{model_class.table_name}.#{reflection.foreign_key}"
     else
