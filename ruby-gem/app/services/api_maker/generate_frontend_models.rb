@@ -272,9 +272,7 @@ private
       "    if (!(\"#{foreign_key_method_name}\" in this)) throw new Error(\"Foreign key method wasn't defined: #{foreign_key_method_name}\")",
       "",
       "    const id = this.#{foreign_key_method_name}()",
-      "    const ransack = {}",
-      "",
-      "    ransack[\"#{ransack_key}\"] = id",
+      "    const ransack = {\"#{ransack_key}\": id}",
       "",
       "    return this._loadBelongsToReflection(",
       "      {",
@@ -287,9 +285,7 @@ private
       "  }",
       "",
       "  /** @returns {Promise<#{related_model_jsdoc_type} | null>} */",
-      "  #{ensure_method_name}() {",
-      "    return this.ensureAssociationLoaded(\"#{relationship_name}\")",
-      "  }"
+      *ensure_relationship_method_lines(ensure_method_name:, relationship_name:, method_name:, load_method_name:)
     ]
   end
 
@@ -340,12 +336,9 @@ private
 
         "    if (!(\"#{primary_key_method_name}\" in this)) throw new Error(\"No such primary key method: #{primary_key_method_name}\")",
         "",
-        "    const ransack = {}",
-        "",
-        "    ransack[\"#{foreign_key}_eq\"] = this.#{primary_key_method_name}()"
+        *relationship_ransack_lines(foreign_key:, primary_key_method_name:, options_as:, active_record_name:)
 
       )
-      lines << "    ransack[\"#{options_as}_type_eq\"] = \"#{active_record_name}\"" if options_as
       lines.push(
 
         "",
@@ -396,11 +389,8 @@ private
 
         "    if (!(\"#{primary_key_method_name}\" in this)) throw new Error(\"No such primary key method: #{primary_key_method_name}\")",
         "",
-        "    const ransack = {}",
-        "",
-        "    ransack[\"#{foreign_key}_eq\"] = this.#{primary_key_method_name}()"
+        *relationship_ransack_lines(foreign_key:, primary_key_method_name:, options_as:, active_record_name:)
       )
-      lines << "    ransack[\"#{options_as}_type_eq\"] = \"#{active_record_name}\"" if options_as
       lines.push(
 
         "",
@@ -420,9 +410,7 @@ private
     lines.push(
       "",
       "  /** @returns {Promise<Array<#{related_model_jsdoc_type}>>} */",
-      "  #{ensure_method_name}() {",
-      "    return this.ensureAssociationLoaded(\"#{relationship_name}\")",
-      "  }"
+      *ensure_relationship_method_lines(ensure_method_name:, relationship_name:, method_name:, load_method_name:, collection: true)
     )
     lines
   end
@@ -478,9 +466,7 @@ private
     else
       lines.push(
 
-        "    const ransack = {}",
-        "",
-        "    ransack[\"#{foreign_key}_eq\"] = id",
+        "    const ransack = {\"#{foreign_key}_eq\": id}",
         "",
         "    return this._loadHasOneReflection(",
         "      {",
@@ -498,11 +484,34 @@ private
       "  }",
       "",
       "  /** @returns {Promise<#{related_model_jsdoc_type} | null>} */",
-      "  #{ensure_method_name}() {",
-      "    return this.ensureAssociationLoaded(\"#{relationship_name}\")",
-      "  }"
+      *ensure_relationship_method_lines(ensure_method_name:, relationship_name:, method_name:, load_method_name:)
     )
     lines
+  end
+
+  def relationship_ransack_lines(foreign_key:, primary_key_method_name:, options_as:, active_record_name:)
+    filter = "\"#{foreign_key}_eq\": this.#{primary_key_method_name}()"
+    return ["    const ransack = {#{filter}}"] unless options_as
+
+    [
+      "    const ransack = {",
+      "      #{filter},",
+      "      \"#{options_as}_type_eq\": \"#{active_record_name}\"",
+      "    }"
+    ]
+  end
+
+  def ensure_relationship_method_lines(ensure_method_name:, relationship_name:, method_name:, load_method_name:, collection: false)
+    loaded_value = "this.#{method_name}()"
+    loaded_value = "#{loaded_value}.loaded()" if collection
+
+    [
+      "  async #{ensure_method_name}() {",
+      "    if (this.isAssociationLoadedUnderscore(\"#{relationship_name}\")) return #{loaded_value}",
+      "",
+      "    return this.#{load_method_name}()",
+      "  }"
+    ]
   end
 
   def relationship_jsdoc_type(relationship)
