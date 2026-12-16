@@ -2,13 +2,21 @@
 /** @typedef {object | string | number | boolean | null | undefined | Array<object | string | number | boolean | null | undefined>} CommandValue */
 /** @typedef {Record<string, CommandValue>} CommandData */
 /**
+ * @template T
+ * @typedef {Pick<Promise<T>, "then">} Thenable
+ */
+/**
  * @typedef {object} ProgressData
  * @property {number | undefined} count
  * @property {number | undefined} progress
  * @property {number | undefined} total
  */
 
-/** Shared thenable command handle with progress and log subscriptions. */
+/**
+ * Shared thenable command handle with progress and log subscriptions.
+ *
+ * @template [T=CommandData]
+ */
 export default class ApiMakerCommandExecution {
   /** Constructor. */
   constructor () {
@@ -23,6 +31,8 @@ export default class ApiMakerCommandExecution {
     this.receivedPromise = new Promise((resolve) => {
       this.resolveReceivedPromise = resolve
     })
+
+    /** @type {Promise<T>} */
     this.resultPromise = new Promise((resolve, reject) => {
       this.resolveResultPromise = resolve
       this.rejectResultPromise = reject
@@ -92,33 +102,37 @@ export default class ApiMakerCommandExecution {
     return [...this.logsData]
   }
 
-  /** @returns {Promise<CommandData>} */
+  /** @returns {Promise<T>} */
   result () {
     return this.resultPromise
   }
 
   /**
-   * @param {Parameters<Promise<CommandData>["then"]>} args
-   * @returns {ReturnType<Promise<CommandData>["then"]>}
+   * @template [TResult1=T]
+   * @template [TResult2=never]
+   * @param {((value: T) => TResult1 | Thenable<TResult1>) | null} [onFulfilled]
+   * @param {((reason: unknown) => TResult2 | Thenable<TResult2>) | null} [onRejected]
+   * @returns {Promise<TResult1 | TResult2>}
    */
-  then (...args) {
-    return this.resultPromise.then(...args)
+  then(onFulfilled, onRejected) {
+    return this.resultPromise.then(onFulfilled, onRejected)
   }
 
   /**
-   * @param {Parameters<Promise<CommandData>["catch"]>} args
-   * @returns {ReturnType<Promise<CommandData>["catch"]>}
+   * @template [TResult=never]
+   * @param {((reason: unknown) => TResult | Thenable<TResult>) | null} [onRejected]
+   * @returns {Promise<T | TResult>}
    */
-  catch (...args) {
-    return this.resultPromise.catch(...args)
+  catch(onRejected) {
+    return this.resultPromise.catch(onRejected)
   }
 
   /**
-   * @param {Parameters<Promise<CommandData>["finally"]>} args
-   * @returns {ReturnType<Promise<CommandData>["finally"]>}
+   * @param {Parameters<Promise<T>["finally"]>[0]} [onFinally]
+   * @returns {Promise<T>}
    */
-  finally (...args) {
-    return this.resultPromise.finally(...args)
+  finally(onFinally) {
+    return this.resultPromise.finally(onFinally)
   }
 
   /**
@@ -160,7 +174,7 @@ export default class ApiMakerCommandExecution {
   }
 
   /**
-   * @param {CommandData} value
+   * @param {T} value
    * @returns {void}
    */
   resolve (value) {
