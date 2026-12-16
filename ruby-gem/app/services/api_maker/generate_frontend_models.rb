@@ -121,12 +121,14 @@ private
       method_name = js_method_name(attribute_name)
       has_method_name = js_method_name("has_#{attribute_name}")
       attribute_type = attribute_jsdoc_type(attribute_data, resource:)
+      attribute_expression = "this.readAttributeUnderscore(\"#{attribute_name}\")"
+      attribute_expression = "/** @type {#{attribute_type}} */ (#{attribute_expression})" if attribute_type != "any"
 
       [
         "",
         "  /** @returns {#{attribute_type}} */",
         "  #{method_name}() {",
-        "    return this.readAttributeUnderscore(\"#{attribute_name}\")",
+        "    return #{attribute_expression}",
         "  }",
         "",
         "  /** @returns {boolean} */",
@@ -175,6 +177,7 @@ private
 
   def member_command_lines(member_commands, model_content)
     collection_name = model_content.dig(:model_class_data, :collectionName)
+    execution_type = "import(\"@kaspernj/api-maker/build/command-execution.js\").default<TCommandResponse>"
 
     member_commands.values.flat_map do |command|
       command_args = command.fetch(:args)
@@ -189,11 +192,11 @@ private
         "   * @template TCommandResponse",
         "   * @param {Record<string, any> | HTMLFormElement | FormData} args",
         "   * @param {Record<string, any>} [commandArgs]",
-        "   * @returns {Promise<TCommandResponse>}",
+        "   * @returns {#{execution_type}}",
         "   */",
         "  #{method_name}(args, commandArgs = {}) {",
         *command_args_lines,
-        "    return /** @type {Promise<TCommandResponse>} */ (this._callMemberCommand(",
+        "    return /** @type {#{execution_type}} */ (this._callMemberCommand(",
         "      {",
         "        args,",
         "        command: \"#{command_name}\",",
@@ -269,7 +272,9 @@ private
       "",
       "  /** @returns {Promise<#{related_model_jsdoc_type} | null>} */",
       "  #{load_method_name}() {",
-      "    if (!(\"#{foreign_key_method_name}\" in this)) throw new Error(\"Foreign key method wasn't defined: #{foreign_key_method_name}\")",
+      "    if (!(\"#{foreign_key_method_name}\" in this) || typeof this.#{foreign_key_method_name} !== \"function\") {",
+      "      throw new Error(\"Foreign key method wasn't defined: #{foreign_key_method_name}\")",
+      "    }",
       "",
       "    const id = this.#{foreign_key_method_name}()",
       "    const ransack = {\"#{ransack_key}\": id}",
@@ -503,7 +508,7 @@ private
 
   def ensure_relationship_method_lines(ensure_method_name:, relationship_name:, method_name:, load_method_name:, collection: false)
     loaded_value = "this.#{method_name}()"
-    loaded_value = "#{loaded_value}.loaded()" if collection
+    loaded_value = "#{loaded_value}.loadedArray()" if collection
 
     [
       "  async #{ensure_method_name}() {",
