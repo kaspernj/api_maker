@@ -1233,12 +1233,18 @@ const BaseModel = class BaseModel {
   }
 
   /**
+   * Preserves the response contract of a generated member command. The command
+   * pool receives a mix of responses and has no access to that command's type.
+   *
+   * @template [T=import("./command-execution.js").CommandData]
    * @param {ModelCommandDescriptor} args
    * @param {ModelCommandOptions} commandArgs
-   * @returns {import("./command-execution.js").default}
+   * @returns {import("./command-execution.js").default<T>}
    */
   _callMemberCommand(args, commandArgs) {
-    return CommandsPool.addCommand(args, commandArgs)
+    const execution = /** @type {unknown} */ (CommandsPool.addCommand(args, commandArgs))
+
+    return /** @type {import("./command-execution.js").default<T>} */ (execution)
   }
 
   /**
