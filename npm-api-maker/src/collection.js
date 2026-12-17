@@ -16,7 +16,11 @@ import uniqunize from "uniqunize"
 /** @typedef {string | string[] | PreloadMap} PreloadValue */
 /** @typedef {Record<string, string | number | boolean | null | Array<string | number | boolean | null>>} CollectionSearchParamMap */
 /** @typedef {CollectionSearchParamMap | string[]} CollectionSearchParams */
-/** @typedef {CollectionSearchParamMap} CollectionRansackParams */
+/**
+ * Ransack accepts nested groups and named arguments for custom scopes as hashes.
+ *
+ * @typedef {{[key: string]: CollectionSearchParamMap[string] | CollectionRansackParams}} CollectionRansackParams
+ */
 /**
  * @typedef {(
  *   string |

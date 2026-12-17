@@ -22,6 +22,18 @@ describe("Collection", () => {
   })
 
   describe("ransack", () => {
+    it("preserves named scope arguments and nested query groups in the request", () => {
+      const collection = new Collection({modelClass: FakeModel}, {})
+      const query = {
+        g: {first: {name_cont: "Kasper", m: "or"}},
+        with_relation_to_department_nested: {department_id: "department-1"}
+      }
+
+      collection.ransack(query)
+
+      expect(collection.params().q).toEqual(query)
+    })
+
     it("handles undefined arguments", () => {
       // This can happen if someone does something like this and users_q isn't set:
       // query.ransack(params.users_q)
