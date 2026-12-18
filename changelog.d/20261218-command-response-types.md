@@ -1,0 +1,1 @@
+The frontend model generator now emits concrete JSDoc response types for API Maker commands whose succeed! payload is a literal hash (for example {token: string}), inferred from the command's source on Ruby 3.3 and 3.4. Commands with non-literal, bare, or missing succeed! payloads keep the generic TCommandResponse template, so generated output stays backward-compatible.

@@ -150,18 +150,20 @@ private
       method_name = js_method_name(command_name)
       command_args_lines = command_args_lines(command_args)
       merged_command_args_expression = merged_command_args_expression(command_args)
+      response_type = ApiMaker::CommandResponseType.execute!(collection_name:, command_name:)
+      response_jsdoc_type = response_type || "TCommandResponse"
 
       [
         "",
         "  /**",
-        "   * @template TCommandResponse",
+        *(response_type ? [] : ["   * @template TCommandResponse"]),
         "   * @param {Record<string, any> | HTMLFormElement | FormData} args",
         "   * @param {Record<string, any>} [commandArgs]",
-        "   * @returns {Promise<TCommandResponse>}",
+        "   * @returns {Promise<#{response_jsdoc_type}>}",
         "   */",
         "  static #{method_name}(args, commandArgs = {}) {",
         *command_args_lines,
-        "    return /** @type {Promise<TCommandResponse>} */ (BaseModel._callCollectionCommand(",
+        "    return /** @type {Promise<#{response_jsdoc_type}>} */ (BaseModel._callCollectionCommand(",
         "      {",
         "        args,",
         "        command: \"#{command_name}\",",
@@ -177,7 +179,6 @@ private
 
   def member_command_lines(member_commands, model_content)
     collection_name = model_content.dig(:model_class_data, :collectionName)
-    execution_type = "import(\"@kaspernj/api-maker/build/command-execution.js\").default<TCommandResponse>"
 
     member_commands.values.flat_map do |command|
       command_args = command.fetch(:args)
@@ -185,11 +186,14 @@ private
       method_name = js_method_name(command_name)
       command_args_lines = command_args_lines(command_args)
       merged_command_args_expression = merged_command_args_expression(command_args)
+      response_type = ApiMaker::CommandResponseType.execute!(collection_name:, command_name:)
+      response_jsdoc_type = response_type || "TCommandResponse"
+      execution_type = "import(\"@kaspernj/api-maker/build/command-execution.js\").default<#{response_jsdoc_type}>"
 
       [
         "",
         "  /**",
-        "   * @template TCommandResponse",
+        *(response_type ? [] : ["   * @template TCommandResponse"]),
         "   * @param {Record<string, any> | HTMLFormElement | FormData} args",
         "   * @param {Record<string, any>} [commandArgs]",
         "   * @returns {#{execution_type}}",
