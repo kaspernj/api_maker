@@ -880,10 +880,10 @@
     "@babel/plugin-transform-react-jsx-development" "^7.27.1"
     "@babel/plugin-transform-react-pure-annotations" "^7.27.1"
 
-"@babel/runtime@7":
-  version "7.29.17"
-  resolved "https://registry.yarnpkg.com/@babel/runtime/-/runtime-7.29.17.tgz#d29deab6ea554c2638814a861d4ecdb7bbe08acf"
-  integrity sha512-CvlZdpED5dsu21yK0DfpXksJWt1zeW09lY49hp7P9cA5Qedx/QkwEs1PfluSJjijH9i94oT9LmtgGWlPY8ISzw==
+"@babel/runtime@8":
+  version "8.1.8"
+  resolved "https://registry.yarnpkg.com/@babel/runtime/-/runtime-8.1.8.tgz#42567f02ee4aeb509a856d3b4d33c7070c487530"
+  integrity sha512-Ic76uDp4SBqEaSlti7RZxkC7ncrBzYlSVU3ZuSvvDqk2VKMjYBvFPuAYVLC8gXcky9Y4EBK6bLye4chPwLIyWQ==
 
 "@babel/runtime@^7.12.5", "@babel/runtime@^7.18.6", "@babel/runtime@^7.7.6":
   version "7.29.2"
@@ -1171,7 +1171,7 @@
     "@jsonjoy.com/codegen" "^1.0.0"
 
 "@kaspernj/api-maker@file:../../../npm-api-maker":
-  version "1.0.2196"
+  version "1.0.2200"
   dependencies:
     classnames "^2.5.1"
     clone-deep ">= 4.0.1"
