@@ -4,7 +4,7 @@ class ApiMaker::BaseResource
 
   attr_reader :ability, :api_maker_args, :locals, :model
 
-  delegate :can, :can?, allow_nil: true, to: :ability
+  delegate :can, :can?, :can_with_association_subquery, allow_nil: true, to: :ability
 
   CREATE = [:create, :create_events].freeze
   READ = [:create_events, :destroy_events, :read, :update_events].freeze

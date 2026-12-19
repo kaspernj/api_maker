@@ -26,6 +26,18 @@ class Resources::UserResource < Resources::ApplicationResource
 end
 ```
 
+For a selective grant through a direct `has_many` association, a resource can opt in to an ID subquery:
+
+```ruby
+can_with_association_subquery(
+  :read, Project, :tasks,
+  matching: {assignee_id: current_user.id},
+  conditions: {organization_id: current_organization.id}
+)
+```
+
+`matching` filters the associated records. `conditions` optionally filters the parent record. Both take column values or arrays of column values of the matching database type. An empty match list grants no access. Use an unscoped, non-polymorphic association backed by one foreign key and the parent's primary key. CanCanCan still combines this grant with other rules and uses its normal hash matching for instance checks. Benchmark the query with your data before opting in.
+
 If you want to use the table modules:
 ```ruby
 gem "api_maker_table", git: "https://github.com/kaspernj/api_maker.git"
