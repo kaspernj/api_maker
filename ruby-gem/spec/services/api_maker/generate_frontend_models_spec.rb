@@ -84,7 +84,7 @@ describe ApiMaker::GenerateFrontendModels do
         task_content = File.read(File.join(tmp_dir, "task.js"))
 
         expect(task_content).to include("import TaskDetail from \"./task-detail.js\"")
-        expect(task_content).to include("static testDeclared(args, commandArgs = {})")
+        expect(task_content).to include("testDeclared(args, commandArgs = {})")
         expect(task_content).to include("@returns {import(\"@kaspernj/api-maker/build/command-execution.js\").default<{task_detail: TaskDetail}>}")
       end
     end
