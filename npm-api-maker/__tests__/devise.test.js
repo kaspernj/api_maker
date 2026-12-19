@@ -1,5 +1,6 @@
 // @ts-check
 import ApiMakerDevise from "../src/devise.js"
+import BaseModel from "../src/base-model.js"
 import CableConnectionPool from "../src/cable-connection-pool.js"
 import Services from "../src/services.js"
 import SessionStatusUpdater from "../src/session-status-updater.js"
@@ -10,6 +11,25 @@ const signInModel = {id: () => 1}
 describe("ApiMakerDevise", () => {
   afterEach(() => {
     jest.restoreAllMocks()
+  })
+
+  it("returns scope accessors that follow the same session cache as the legacy helpers", () => {
+    class AdminUser extends BaseModel {}
+
+    const {current, isSignedIn} = ApiMakerDevise.addUserScope("admin_user", {}, AdminUser)
+    const admin = new AdminUser()
+
+    expect([current(), isSignedIn()]).toEqual([null, false])
+
+    ApiMakerDevise.updateSession(admin, {scope: "admin_user"})
+
+    expect([current(), isSignedIn()]).toEqual([admin, true])
+    expect(Reflect.get(ApiMakerDevise, "currentAdminUser")()).toBe(admin)
+    expect(Reflect.get(ApiMakerDevise, "isAdminUserSignedIn")()).toBe(true)
+
+    ApiMakerDevise.setSignedOut({scope: "admin_user"})
+
+    expect([current(), isSignedIn()]).toEqual([null, false])
   })
 
   it("can skip the initial sign in event until the caller has refreshed session data", async() => {

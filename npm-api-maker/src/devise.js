@@ -91,23 +91,42 @@ export default class ApiMakerDevise {
   }
 
   /**
-   * Registers one Devise scope and its helper accessors.
+   * Registers one Devise scope and returns accessors the app can export.
+   * Pass the frontend model class to retain its instance type on reads.
+   * @template {NonNullable<DeviseCurrentScope>} [Model=NonNullable<DeviseCurrentScope>]
    * @param {string} scope
-   * @param {DeviseScopeArgs} args
+   * @param {DeviseScopeArgs} [args]
+   * @param {new (...args: never[]) => Model} [ModelClass]
+   * @returns {{current: () => Model | null, isSignedIn: () => boolean}}
    */
-  static addUserScope(scope, args = {}) {
+  static addUserScope(scope, args = {}, ModelClass = undefined) {
     const scopeCamelized = inflection.camelize(scope)
     const currentMethodName = `current${scopeCamelized}`
     const isSignedInMethodName = `is${scopeCamelized}SignedIn`
     const getArgsMethodName = `get${scopeCamelized}Args`
     const getScopeName = `get${scopeCamelized}Scope`
     const scopeInstance = new DeviseScope(scope, args)
+    const currentScope = () => ApiMakerDevise.current().getCurrentScope(scope)
+    const isSignedIn = () => Boolean(currentScope())
 
     shared.scopes[scope] = true
-    ApiMakerDevise[currentMethodName] = () => ApiMakerDevise.current().getCurrentScope(scope)
-    ApiMakerDevise[isSignedInMethodName] = () => Boolean(ApiMakerDevise.current().getCurrentScope(scope))
+    ApiMakerDevise[currentMethodName] = currentScope
+    ApiMakerDevise[isSignedInMethodName] = isSignedIn
     ApiMakerDevise[getArgsMethodName] = () => args
     ApiMakerDevise[getScopeName] = () => scopeInstance
+
+    return {
+      current: () => {
+        const model = currentScope()
+
+        if (model && ModelClass && !(model instanceof ModelClass)) {
+          throw new TypeError(`Devise scope "${scope}" has a different frontend model class`)
+        }
+
+        return /** @type {Model | null} */ (model)
+      },
+      isSignedIn
+    }
   }
 
   /**
@@ -329,7 +348,7 @@ export default class ApiMakerDevise {
 
   /** Constructor. */
   constructor() {
-    this.currents = /** @type {Record<string, DeviseCurrentScope>} */ ({})
+    this.currents = /** @type {Record<string, DeviseCurrentScope>} */ (Object.create(null))
   }
 
   /**
@@ -338,11 +357,13 @@ export default class ApiMakerDevise {
    * @returns {DeviseCurrentScope}
    */
   getCurrentScope(scope) {
-    if (!(scope in this.currents)) {
-      this.currents[scope] = this.loadCurrentScope(scope)
+    const cacheKey = inflection.camelize(scope, true)
+
+    if (!(cacheKey in this.currents)) {
+      this.currents[cacheKey] = this.loadCurrentScope(scope)
     }
 
-    return this.currents[scope]
+    return this.currents[cacheKey]
   }
 
   /**
@@ -375,7 +396,7 @@ export default class ApiMakerDevise {
     const parsedScopeData = Deserializer.parse(scopeData)
 
     // Might be a collection with preloaded relationships
-    if (Array.isArray(parsedScopeData)) return parsedScopeData[0]
+    if (Array.isArray(parsedScopeData)) return parsedScopeData[0] ?? null
 
     const ModelClass = modelClassRequire(scope)
     const modelInstance = new ModelClass({data: parsedScopeData})
