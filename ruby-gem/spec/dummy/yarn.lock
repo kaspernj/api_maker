@@ -415,13 +415,13 @@
     "@babel/helper-plugin-utils" "^7.28.6"
     "@babel/template" "^7.28.6"
 
-"@babel/plugin-transform-destructuring@^7.28.5":
-  version "7.28.5"
-  resolved "https://registry.npmjs.org/@babel/plugin-transform-destructuring/-/plugin-transform-destructuring-7.28.5.tgz"
-  integrity sha512-Kl9Bc6D0zTUcFUvkNuQh4eGXPKKNDOJQXVyyM4ZAQPMveniJdxi8XMJwLo+xSoW3MIq81bD33lcUe9kZpl0MCw==
+"@babel/plugin-transform-destructuring@^7.28.5", "@babel/plugin-transform-destructuring@^7.29.17":
+  version "7.29.17"
+  resolved "https://registry.yarnpkg.com/@babel/plugin-transform-destructuring/-/plugin-transform-destructuring-7.29.17.tgz#ec4b096e2266984564f6f477ab05ae42eae9203b"
+  integrity sha512-iebptXn9fRatXQ/t0TsrZXll2WOqnoGE4NnYmTTOIJ5rto5UQOy/UJ4zfwhk39DwEwl1wWgLd1I183H2SSB3Cw==
   dependencies:
-    "@babel/helper-plugin-utils" "^7.27.1"
-    "@babel/traverse" "^7.28.5"
+    "@babel/helper-plugin-utils" "^7.29.17"
+    "@babel/traverse" "^7.29.17"
 
 "@babel/plugin-transform-dotall-regex@^7.28.6":
   version "7.28.6"
