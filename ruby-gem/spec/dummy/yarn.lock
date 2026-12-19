@@ -2450,10 +2450,10 @@ detect-node@^2.0.4:
   resolved "https://registry.npmjs.org/detect-node/-/detect-node-2.1.0.tgz"
   integrity sha512-T0NIuQpnTvFDATNuHN5roPwSBG83rFsuO+MXXH9/3N1eFbn4wcPjttvjMLEPWJ0RGUYgQE7cGgS3tNxbqCGM7g==
 
-"diggerize@>= 1.0.10", diggerize@^1.0.10, diggerize@^1.0.5, diggerize@^1.0.9:
-  version "1.0.10"
-  resolved "https://registry.npmjs.org/diggerize/-/diggerize-1.0.10.tgz"
-  integrity sha512-Q3HUtotftOZxFSir9Ll3PztAlFNfsXt+PsJOXOlpLExXQG7eIIMVKr8/RnOZDsoYCHC+mhXROh7M/N0gOELBYQ==
+"diggerize@>= 1.0.10", diggerize@^1.0.10, diggerize@^1.0.11, diggerize@^1.0.5, diggerize@^1.0.9:
+  version "1.0.11"
+  resolved "https://registry.yarnpkg.com/diggerize/-/diggerize-1.0.11.tgz#4397e85e0e2bbae6f811ae09a7887855729cc67e"
+  integrity sha512-dLTp462WQfOVfa+bmRD3C7Kq8WwbYNXhUa8Eza/vXn3pjHLIPRDqI9mi/ef9xPG/kAL0RmQTKwI9xhLd3HUMUQ==
 
 dns-packet@^5.2.2:
   version "5.4.0"
