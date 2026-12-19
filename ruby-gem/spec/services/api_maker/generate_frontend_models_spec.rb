@@ -77,6 +77,18 @@ describe ApiMaker::GenerateFrontendModels do
       end
     end
 
+    it "imports model classes referenced by declared command response types" do
+      Dir.mktmpdir do |tmp_dir|
+        ApiMaker::GenerateFrontendModels.execute!(path: tmp_dir)
+
+        task_content = File.read(File.join(tmp_dir, "task.js"))
+
+        expect(task_content).to include("import TaskDetail from \"./task-detail.js\"")
+        expect(task_content).to include("testDeclared(args, commandArgs = {})")
+        expect(task_content).to include("@returns {import(\"@kaspernj/api-maker/build/command-execution.js\").default<{task_detail: TaskDetail}>}")
+      end
+    end
+
     it "uses dasherized model file names" do
       Dir.mktmpdir do |tmp_dir|
         ApiMaker::GenerateFrontendModels.execute!(path: tmp_dir)
