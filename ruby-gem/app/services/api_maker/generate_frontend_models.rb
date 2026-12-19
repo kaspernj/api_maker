@@ -91,6 +91,7 @@ private
       lines << "import Collection from \"@kaspernj/api-maker/build/collection.js\""
     end
     lines.concat(relationship_import_lines(relationships:, model_class_name:))
+    lines.concat(response_type_import_lines(model_content:, model_class_name:))
     lines << ""
     lines << %(/** @satisfies {import("@kaspernj/api-maker/build/base-model.js").ModelClassDataType} */)
     lines << "const modelClassData = #{model_class_data_json}"
@@ -542,6 +543,34 @@ private
     end
 
     import_lines
+  end
+
+  # Command response types can reference model classes by name — commands whose succeed! values
+  # can't be inferred from source declare their payload shape with RESPONSE_JSDOC_TYPE. The
+  # generated model file has to import those classes so the JSDoc types resolve.
+  def response_type_import_lines(model_content:, model_class_name:)
+    collection_commands = model_content.fetch(:collection_commands)
+    member_commands = model_content.fetch(:member_commands)
+    relationships = model_content.fetch(:relationships)
+    collection_name = model_content.dig(:model_class_data, :collectionName)
+
+    response_types = (collection_commands.values + member_commands.values).filter_map do |command|
+      ApiMaker::CommandResponseType.execute!(collection_name:, command_name: command.fetch(:name).to_s)
+    end
+
+    imported_model_names = relationship_import_models(relationships:, model_class_name:) + [model_class_name]
+
+    response_types
+      .flat_map { |response_type| response_type.scan(/[A-Z][A-Za-z0-9_]*/) }
+      .uniq
+      .select { |model_name| resource_by_short_name.key?(model_name) }
+      .reject { |model_name| imported_model_names.include?(model_name) }
+      .sort
+      .map do |model_name|
+        file_name = resource_by_short_name.fetch(model_name).short_name.underscore.dasherize
+
+        "import #{model_name} from \"./#{file_name}.js\""
+      end
   end
 
   def relationship_import_models(relationships:, model_class_name:)
