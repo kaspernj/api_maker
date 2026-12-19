@@ -84,6 +84,32 @@ describe ApiMaker::CommandResponseType do
     expect(described_class.execute!(collection_name: "response_types_string_key", command_name: "string_key_command")).to be_nil
   end
 
+  it "uses the declared RESPONSE_JSDOC_TYPE over source inference" do
+    define_fixture_command(namespace: "response_types_declared", command_name: "DeclaredCommand", body: <<~RUBY)
+      RESPONSE_JSDOC_TYPE = "{token: Token}"
+
+      def execute!
+        succeed!(token: build_token, literal: "abc")
+      end
+    RUBY
+
+    expect(described_class.execute!(collection_name: "response_types_declared", command_name: "declared_command"))
+      .to eq("{token: Token}")
+  end
+
+  it "raises for a blank RESPONSE_JSDOC_TYPE" do
+    define_fixture_command(namespace: "response_types_blank_declaration", command_name: "BlankDeclarationCommand", body: <<~RUBY)
+      RESPONSE_JSDOC_TYPE = ""
+
+      def execute!
+        succeed!(token: "abc")
+      end
+    RUBY
+
+    expect { described_class.execute!(collection_name: "response_types_blank_declaration", command_name: "blank_declaration_command") }
+      .to raise_error(ArgumentError, /must be a non-blank String/)
+  end
+
 private
 
   # The fixture files must outlive their definition — the extractor reads the

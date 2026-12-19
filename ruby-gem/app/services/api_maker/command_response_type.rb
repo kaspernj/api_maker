@@ -13,10 +13,25 @@ class ApiMaker::CommandResponseType < ApiMaker::ApplicationService
   # or nil when the payload can't be inferred from the command's source. The frontend-model
   # generator then falls back to the generic TCommandResponse template.
   def perform
-    succeed! jsdoc_type
+    succeed! declared_response_jsdoc_type || jsdoc_type
   end
 
 private
+
+  # Commands whose succeed! values can't be resolved from source — model instances, service
+  # results — declare the payload's JSDoc type with the RESPONSE_JSDOC_TYPE constant. The
+  # declaration wins over inference and applies to the declaring command only; it is not
+  # inherited from superclasses.
+  def declared_response_jsdoc_type
+    constant = command_class.safe_constantize
+    return nil unless constant
+    return nil unless constant.const_defined?(:RESPONSE_JSDOC_TYPE, false)
+
+    value = constant.const_get(:RESPONSE_JSDOC_TYPE, false)
+    raise ArgumentError, "#{constant}::RESPONSE_JSDOC_TYPE must be a non-blank String" unless value.is_a?(String) && value.present?
+
+    value
+  end
 
   def jsdoc_type
     constant = command_class.safe_constantize
