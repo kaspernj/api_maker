@@ -1,0 +1,1 @@
+Ruby resources can opt in to `can_with_association_subquery` for selective grants through direct `has_many` associations. Collection authorization uses a foreign-key subquery, and CanCanCan retains its normal condition matching for instance checks. Applications supply the association filters and any parent constraints.

@@ -26,6 +26,13 @@ class ApiMaker::Ability
     raise e
   end
 
+  def can_with_association_subquery(action, model, association, matching:, conditions: {})
+    grant = ApiMaker::AssociationSubqueryGrant.new(model:, association:, matching:, conditions:)
+    rule = CanCan::Rule.new(true, action, model, grant.hash_conditions)
+
+    can(action, model, [grant.sql]) { |record| rule.matches_conditions?(action, record) }
+  end
+
   def model_adapter(*args)
     subject = args.first
     load_abilities(subject)

@@ -13,6 +13,7 @@ module ApiMaker
 
   autoload :Ability, "#{dir}/ability"
   autoload :AbilityLoader, "#{dir}/ability_loader"
+  autoload :AssociationSubqueryGrant, "#{dir}/association_subquery_grant"
   autoload :BaseCollectionInstance, "#{dir}/base_collection_instance"
   autoload :BaseResource, "#{dir}/base_resource"
   autoload :BaseService, "#{dir}/base_service"
