@@ -85,6 +85,8 @@ const ApiMakerInputsInput = memo(shapeComponent(/** @augments {ShapeComponent<Pr
       autoSubmit,
       defaultValue,
       fieldRegistration,
+      // The Formmeld form owner is an internal prop for autoRefresh, never a DOM attribute.
+      form,
       formatValue,
       id,
       inputProps,

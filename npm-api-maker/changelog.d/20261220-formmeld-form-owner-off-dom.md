@@ -1,0 +1,1 @@
+Fixed API Maker `Input`, `Select`, and `Checkboxes` controls rendering the Formmeld `FormInputs` owner as a DOM `form` attribute when mounted inside a `Form`. A `form` attribute that is not the id of a real element detaches the control from its form, dropping the field from `FormData` on submit. The `form` prop is now consumed by the component and kept off the DOM.

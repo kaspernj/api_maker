@@ -42,7 +42,7 @@ const ApiMakerInputsCheckboxes = memo(shapeComponent(/** @augments {ShapeCompone
   })
 
   render () {
-    const {className, inputProps, label, wrapperOpts, ...restProps} = this.props
+    const {className, form, inputProps, label, wrapperOpts, ...restProps} = this.props
 
     return (
       <div className={classNames("component-bootstrap-check-boxes", className)} {...restProps}>

@@ -126,6 +126,29 @@ describe("Formmeld input integration", () => {
     }).not.toThrow()
   })
 
+  it("keeps the Formmeld form owner off the DOM so controls stay in their native form", () => {
+    const form = new FormInputs()
+    const rendered = render(
+      <Form form={form} useHtmlForm>
+        <Input defaultValue="x" name="title" />
+        <Select defaultValue="one" name="status" options={["one", "two"]} />
+      </Form>
+    )
+    const htmlForm = rendered.container.querySelector("form")
+    const input = rendered.container.querySelector("input")
+    const select = rendered.container.querySelector("select")
+
+    // The Formmeld FormInputs object is an internal prop and must never be rendered as
+    // a DOM attribute: a form attribute that is not the id of a real element detaches
+    // the control from the form, dropping it from FormData on submit.
+    expect(input.getAttribute("form")).toBe(null)
+    expect(select.getAttribute("form")).toBe(null)
+    expect(input.form).toBe(htmlForm)
+    expect(select.form).toBe(htmlForm)
+    expect(new FormData(htmlForm).get("title")).toBe("x")
+    expect(new FormData(htmlForm).get("status")).toBe("one")
+  })
+
   it("uses the computed model/attribute Select name for user changes", () => {
     const form = new FormInputs()
     const rendered = render(
