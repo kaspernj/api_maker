@@ -1171,7 +1171,7 @@
     "@jsonjoy.com/codegen" "^1.0.0"
 
 "@kaspernj/api-maker@file:../../../npm-api-maker":
-  version "1.0.2196"
+  version "1.0.2201"
   dependencies:
     classnames "^2.5.1"
     clone-deep ">= 4.0.1"
@@ -1184,7 +1184,7 @@
     form-data-objectizer ">= 1.0.0"
     form-serialize ">= 0.7.2"
     format-number ">= 3.0.0"
-    formmeld "^0.1.2"
+    formmeld "^0.2.0"
     incorporator ">= 1.0.5"
     inflection ">= 1.12.0"
     js-money ">= 0.6.3"
@@ -2767,10 +2767,10 @@ follow-redirects@^1.0.0:
   resolved "https://registry.yarnpkg.com/format-number/-/format-number-3.0.0.tgz#92bbf34ce5e04eb637a9a3a4f65980d5af137393"
   integrity sha512-RWcbtINcRZ2DWCo4EcJgOJUYIwtsY5LKlTtL5OX1vfGsxEEK5mKaGxZC0p4Mgy63vXR12rut3lnjwCQ8YIlRMw==
 
-formmeld@^0.1.2:
-  version "0.1.2"
-  resolved "https://registry.yarnpkg.com/formmeld/-/formmeld-0.1.2.tgz#3ede68269cb197639a3ca7892cee6b0c00604631"
-  integrity sha512-cnKzl7hBqFNL9Ldm1gHYX3M7YMpP4zKnsIbr9FzFTN3bL4h1+tGntQfaxrCycH0yufjJJtUsgeQjjBnxUbFH7w==
+formmeld@^0.2.0:
+  version "0.2.1"
+  resolved "https://registry.yarnpkg.com/formmeld/-/formmeld-0.2.1.tgz#f89ed82b5330c528ccc07fbd9b487d8ae7d67cd8"
+  integrity sha512-LntIaLB3d4AIHvXuNmZfY3wq2iccS2Wxw7hqpg4Oeyy9V3ISFtrJTRNZWGuncpOTEFVCyNJW4sZMugmOSdhdGA==
   dependencies:
     form-data-objectizer "^1.0.2"
 
