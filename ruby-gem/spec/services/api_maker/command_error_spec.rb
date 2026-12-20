@@ -83,4 +83,32 @@ describe ApiMaker::CommandError do
 
     expect(ApiMaker::BaseCommand.invalid_search_term_count).to eq(before_count + 1)
   end
+
+  # Ransack >= 6.1 rejects a malformed grouping, condition, attribute, value or
+  # sort shape instead of searching for something else, and its message names
+  # the node rather than the key.
+  it "names the malformed node and the supplied class in the message in non-local requests" do
+    allow(Rails.application.config).to receive(:consider_all_requests_local).and_return(false)
+    error = ArgumentError.new("Invalid argument (String) supplied for an attribute")
+
+    expect(ApiMaker::BaseCommand.command_error_message(error)).to eq(
+      "This request used a search term that is not valid for this collection: an attribute (String supplied)"
+    )
+  end
+
+  it "logs the malformed node for a rejected search shape instead of nothing" do
+    before_count = ApiMaker::BaseCommand.invalid_search_term_count
+    request = instance_double(ActionDispatch::Request, path: "/api_maker/commands", request_method: "POST", user_agent: "Ruby")
+    controller = instance_double(ApiMaker::BaseController, request:)
+    error = ArgumentError.new("Invalid argument (String) supplied for an attribute")
+
+    expect(Rails.logger).to receive(:warn) do |message|
+      expect(message).to include("api_maker_invalid_search_term")
+      expect(message).to include("search_term=\"an attribute (String supplied)\"")
+    end
+
+    ApiMaker::BaseCommand.log_invalid_search_term_error(error, controller:)
+
+    expect(ApiMaker::BaseCommand.invalid_search_term_count).to eq(before_count + 1)
+  end
 end

@@ -91,6 +91,7 @@ private
       lines << "import Collection from \"@kaspernj/api-maker/build/collection.js\""
     end
     lines.concat(relationship_import_lines(relationships:, model_class_name:))
+    lines.concat(response_type_import_lines(model_content:, model_class_name:))
     lines << ""
     lines << %(/** @satisfies {import("@kaspernj/api-maker/build/base-model.js").ModelClassDataType} */)
     lines << "const modelClassData = #{model_class_data_json}"
@@ -121,12 +122,14 @@ private
       method_name = js_method_name(attribute_name)
       has_method_name = js_method_name("has_#{attribute_name}")
       attribute_type = attribute_jsdoc_type(attribute_data, resource:)
+      attribute_expression = "this.readAttributeUnderscore(\"#{attribute_name}\")"
+      attribute_expression = "/** @type {#{attribute_type}} */ (#{attribute_expression})" if attribute_type != "any"
 
       [
         "",
         "  /** @returns {#{attribute_type}} */",
         "  #{method_name}() {",
-        "    return this.readAttributeUnderscore(\"#{attribute_name}\")",
+        "    return #{attribute_expression}",
         "  }",
         "",
         "  /** @returns {boolean} */",
@@ -148,18 +151,20 @@ private
       method_name = js_method_name(command_name)
       command_args_lines = command_args_lines(command_args)
       merged_command_args_expression = merged_command_args_expression(command_args)
+      response_type = ApiMaker::CommandResponseType.execute!(collection_name:, command_name:)
+      response_jsdoc_type = response_type || "TCommandResponse"
 
       [
         "",
         "  /**",
-        "   * @template TCommandResponse",
+        *(response_type ? [] : ["   * @template TCommandResponse"]),
         "   * @param {Record<string, any> | HTMLFormElement | FormData} args",
         "   * @param {Record<string, any>} [commandArgs]",
-        "   * @returns {Promise<TCommandResponse>}",
+        "   * @returns {Promise<#{response_jsdoc_type}>}",
         "   */",
         "  static #{method_name}(args, commandArgs = {}) {",
         *command_args_lines,
-        "    return /** @type {Promise<TCommandResponse>} */ (BaseModel._callCollectionCommand(",
+        "    return /** @type {Promise<#{response_jsdoc_type}>} */ (BaseModel._callCollectionCommand(",
         "      {",
         "        args,",
         "        command: \"#{command_name}\",",
@@ -182,18 +187,21 @@ private
       method_name = js_method_name(command_name)
       command_args_lines = command_args_lines(command_args)
       merged_command_args_expression = merged_command_args_expression(command_args)
+      response_type = ApiMaker::CommandResponseType.execute!(collection_name:, command_name:)
+      response_jsdoc_type = response_type || "TCommandResponse"
+      execution_type = "import(\"@kaspernj/api-maker/build/command-execution.js\").default<#{response_jsdoc_type}>"
 
       [
         "",
         "  /**",
-        "   * @template TCommandResponse",
+        *(response_type ? [] : ["   * @template TCommandResponse"]),
         "   * @param {Record<string, any> | HTMLFormElement | FormData} args",
         "   * @param {Record<string, any>} [commandArgs]",
-        "   * @returns {Promise<TCommandResponse>}",
+        "   * @returns {#{execution_type}}",
         "   */",
         "  #{method_name}(args, commandArgs = {}) {",
         *command_args_lines,
-        "    return /** @type {Promise<TCommandResponse>} */ (this._callMemberCommand(",
+        "    return /** @type {#{execution_type}} */ (this._callMemberCommand(",
         "      {",
         "        args,",
         "        command: \"#{command_name}\",",
@@ -269,12 +277,12 @@ private
       "",
       "  /** @returns {Promise<#{related_model_jsdoc_type} | null>} */",
       "  #{load_method_name}() {",
-      "    if (!(\"#{foreign_key_method_name}\" in this)) throw new Error(\"Foreign key method wasn't defined: #{foreign_key_method_name}\")",
+      "    if (!(\"#{foreign_key_method_name}\" in this) || typeof this.#{foreign_key_method_name} !== \"function\") {",
+      "      throw new Error(\"Foreign key method wasn't defined: #{foreign_key_method_name}\")",
+      "    }",
       "",
       "    const id = this.#{foreign_key_method_name}()",
-      "    const ransack = {}",
-      "",
-      "    ransack[\"#{ransack_key}\"] = id",
+      "    const ransack = {\"#{ransack_key}\": id}",
       "",
       "    return this._loadBelongsToReflection(",
       "      {",
@@ -287,9 +295,7 @@ private
       "  }",
       "",
       "  /** @returns {Promise<#{related_model_jsdoc_type} | null>} */",
-      "  #{ensure_method_name}() {",
-      "    return this.ensureAssociationLoaded(\"#{relationship_name}\")",
-      "  }"
+      *ensure_relationship_method_lines(ensure_method_name:, relationship_name:, method_name:, load_method_name:)
     ]
   end
 
@@ -340,12 +346,9 @@ private
 
         "    if (!(\"#{primary_key_method_name}\" in this)) throw new Error(\"No such primary key method: #{primary_key_method_name}\")",
         "",
-        "    const ransack = {}",
-        "",
-        "    ransack[\"#{foreign_key}_eq\"] = this.#{primary_key_method_name}()"
+        *relationship_ransack_lines(foreign_key:, primary_key_method_name:, options_as:, active_record_name:)
 
       )
-      lines << "    ransack[\"#{options_as}_type_eq\"] = \"#{active_record_name}\"" if options_as
       lines.push(
 
         "",
@@ -396,11 +399,8 @@ private
 
         "    if (!(\"#{primary_key_method_name}\" in this)) throw new Error(\"No such primary key method: #{primary_key_method_name}\")",
         "",
-        "    const ransack = {}",
-        "",
-        "    ransack[\"#{foreign_key}_eq\"] = this.#{primary_key_method_name}()"
+        *relationship_ransack_lines(foreign_key:, primary_key_method_name:, options_as:, active_record_name:)
       )
-      lines << "    ransack[\"#{options_as}_type_eq\"] = \"#{active_record_name}\"" if options_as
       lines.push(
 
         "",
@@ -420,9 +420,7 @@ private
     lines.push(
       "",
       "  /** @returns {Promise<Array<#{related_model_jsdoc_type}>>} */",
-      "  #{ensure_method_name}() {",
-      "    return this.ensureAssociationLoaded(\"#{relationship_name}\")",
-      "  }"
+      *ensure_relationship_method_lines(ensure_method_name:, relationship_name:, method_name:, load_method_name:, collection: true)
     )
     lines
   end
@@ -478,9 +476,7 @@ private
     else
       lines.push(
 
-        "    const ransack = {}",
-        "",
-        "    ransack[\"#{foreign_key}_eq\"] = id",
+        "    const ransack = {\"#{foreign_key}_eq\": id}",
         "",
         "    return this._loadHasOneReflection(",
         "      {",
@@ -498,11 +494,34 @@ private
       "  }",
       "",
       "  /** @returns {Promise<#{related_model_jsdoc_type} | null>} */",
-      "  #{ensure_method_name}() {",
-      "    return this.ensureAssociationLoaded(\"#{relationship_name}\")",
-      "  }"
+      *ensure_relationship_method_lines(ensure_method_name:, relationship_name:, method_name:, load_method_name:)
     )
     lines
+  end
+
+  def relationship_ransack_lines(foreign_key:, primary_key_method_name:, options_as:, active_record_name:)
+    filter = "\"#{foreign_key}_eq\": this.#{primary_key_method_name}()"
+    return ["    const ransack = {#{filter}}"] unless options_as
+
+    [
+      "    const ransack = {",
+      "      #{filter},",
+      "      \"#{options_as}_type_eq\": \"#{active_record_name}\"",
+      "    }"
+    ]
+  end
+
+  def ensure_relationship_method_lines(ensure_method_name:, relationship_name:, method_name:, load_method_name:, collection: false)
+    loaded_value = "this.#{method_name}()"
+    loaded_value = "#{loaded_value}.loadedArray()" if collection
+
+    [
+      "  async #{ensure_method_name}() {",
+      "    if (this.isAssociationLoadedUnderscore(\"#{relationship_name}\")) return #{loaded_value}",
+      "",
+      "    return this.#{load_method_name}()",
+      "  }"
+    ]
   end
 
   def relationship_jsdoc_type(relationship)
@@ -524,6 +543,34 @@ private
     end
 
     import_lines
+  end
+
+  # Command response types can reference model classes by name — commands whose succeed! values
+  # can't be inferred from source declare their payload shape with RESPONSE_JSDOC_TYPE. The
+  # generated model file has to import those classes so the JSDoc types resolve.
+  def response_type_import_lines(model_content:, model_class_name:)
+    collection_commands = model_content.fetch(:collection_commands)
+    member_commands = model_content.fetch(:member_commands)
+    relationships = model_content.fetch(:relationships)
+    collection_name = model_content.dig(:model_class_data, :collectionName)
+
+    response_types = (collection_commands.values + member_commands.values).filter_map do |command|
+      ApiMaker::CommandResponseType.execute!(collection_name:, command_name: command.fetch(:name).to_s)
+    end
+
+    imported_model_names = relationship_import_models(relationships:, model_class_name:) + [model_class_name]
+
+    response_types
+      .flat_map { |response_type| response_type.scan(/[A-Z][A-Za-z0-9_]*/) }
+      .uniq
+      .select { |model_name| resource_by_short_name.key?(model_name) }
+      .reject { |model_name| imported_model_names.include?(model_name) }
+      .sort
+      .map do |model_name|
+        file_name = resource_by_short_name.fetch(model_name).short_name.underscore.dasherize
+
+        "import #{model_name} from \"./#{file_name}.js\""
+      end
   end
 
   def relationship_import_models(relationships:, model_class_name:)

@@ -1,7 +1,8 @@
 // @ts-check
 import ApiMakerSessionStatusUpdater from "../src/session-status-updater.js"
 import Devise from "../src/devise.js"
-import {jest} from "@jest/globals"
+import {frontendVersionEvents, resetFrontendVersion} from "../src/frontend-version.js" // eslint-disable-line sort-imports
+import {jest} from "@jest/globals" // eslint-disable-line sort-imports
 
 const setMetaCsrfToken = (value) => {
   let metaElement = document.querySelector("meta[name='csrf-token']")
@@ -78,6 +79,22 @@ describe("ApiMakerSessionStatusUpdater", () => {
     await updater.checkSessionStatus()
 
     expect(status.mock.calls).toEqual([["POST"]])
+  })
+
+  it("emits a frontend version mismatch when the deployed version changes", async() => {
+    resetFrontendVersion()
+    const listener = jest.fn()
+    frontendVersionEvents.on("onFrontendVersionMismatch", listener)
+
+    const updater = new ApiMakerSessionStatusUpdater({useMetaElement: false})
+    jest.spyOn(updater, "sessionStatus")
+      .mockResolvedValueOnce({scopes: {}, frontend_version: "v1"})
+      .mockResolvedValueOnce({scopes: {}, frontend_version: "v2"})
+
+    await updater.updateSessionStatus()
+    await updater.updateSessionStatus()
+
+    expect(listener).toHaveBeenCalledWith({loadedVersion: "v1", deployedVersion: "v2"})
   })
 
   describe("read-only browser checks", () => {

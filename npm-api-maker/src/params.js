@@ -2,6 +2,7 @@
 import Incorporator from "incorporator"
 import config from "./config.js"
 import formSerialize from "form-serialize"
+import {parseQueryParams} from "./query-params-parse.js"
 import qs from "qs"
 import urlEncode from "./url-encode.js"
 
@@ -13,7 +14,7 @@ import urlEncode from "./url-encode.js"
 export default class Params {
   /** @returns {QueryParams} */
   static parse() {
-    return /** @type {QueryParams} */ (qs.parse(globalThis.location.search.substr(1)))
+    return /** @type {QueryParams} */ (parseQueryParams(globalThis.location.search))
   }
 
   /**

@@ -1,6 +1,7 @@
 // @ts-check
 import Config from "./config.js"
 import parse from "url-parse"
+import {parseQueryParams} from "./query-params-parse.js"
 import qs from "qs"
 
 /** @typedef {string | number | boolean | null | undefined} HistoryParamValue */
@@ -19,7 +20,7 @@ class HistoryReactNative {
     if (url.query) {
       const actualParams = Object.assign({}, params) // eslint-disable-line prefer-object-spread
 
-      Object.assign(actualParams, qs.parse(url.query.slice(1, url.query.length)))
+      Object.assign(actualParams, parseQueryParams(url.query))
 
       url.set("query", qs.stringify(actualParams))
     }

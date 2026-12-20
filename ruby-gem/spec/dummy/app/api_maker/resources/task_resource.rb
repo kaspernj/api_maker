@@ -3,7 +3,7 @@ class Resources::TaskResource < Resources::ApplicationResource
   attributes :finished, :id, :name, :priority, :project_id, :state, :translated_state, :user_id
   attributes :created_at, if: proc { signed_in? }
   collection_commands :command_serialize, {test_collection: {cache_response: true}}
-  member_commands({test_member: {cache_response: true}})
+  member_commands({test_member: {cache_response: true}, test_declared: {cache_response: true}})
   relationships :account, :account_customer, :comments, :project, :user
 
   USER_TASK_ABILITIES = [

@@ -169,6 +169,8 @@ const latestProgress = await command.progress()
 const logs = command.logs()
 ```
 
+Generated member commands return `ApiMakerCommandExecution<TResponse>`. Await the handle for the result, or call `command.result()` when an API requires a native promise. Keep the handle to subscribe to progress or logs.
+
 On the Ruby side, websocket-backed commands and services can report progress through `current_command`:
 
 ```ruby

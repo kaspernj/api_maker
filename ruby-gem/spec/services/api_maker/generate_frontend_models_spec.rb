@@ -9,6 +9,7 @@ describe ApiMaker::GenerateFrontendModels do
 
         task_model_path = File.join(tmp_dir, "task.js")
         task_content = File.read(task_model_path)
+        project_content = File.read(File.join(tmp_dir, "project.js"))
         models_index_path = File.join(tmp_dir, "../models.js")
         models_index_content = File.read(models_index_path)
 
@@ -39,32 +40,52 @@ describe ApiMaker::GenerateFrontendModels do
         expect(task_content).not_to include("static humanAttributeName(attributeName)")
         expect(task_content).to include("/** @returns {number} */\n  id()")
         expect(task_content).to include("/** @returns {number | null} */\n  priority()")
+        expect(task_content).to include("return /** @type {number | null} */ (this.readAttributeUnderscore(\"priority\"))")
         expect(task_content).to include("/** @returns {string} */\n  name()")
         expect(task_content).to include("/** @returns {Date} */\n  createdAt()")
         expect(task_content).to include("/** @returns {any} */\n  translatedState()")
         expect(task_content).to include("/** @returns {string} */\n  customId()")
-        expect(task_content).to include("@template TCommandResponse")
-        expect(task_content).to include("@returns {Promise<TCommandResponse>}")
+        expect(task_content).to include("@returns {Promise<{test_collection_command_called: boolean}>}")
+        expect(task_content).to include("@returns {Promise<{test: {task: unknown}}>")
+        expect(task_content).not_to include("@template TCommandResponse")
+        expect(project_content).to include("@template TCommandResponse")
+        expect(project_content).to include("@returns {Promise<TCommandResponse>}")
         expect(task_content).not_to include("@returns {Promise<any>}")
         expect(task_content).to include("BaseModel._callCollectionCommand(")
         expect(task_content).to include("static testCollection(args, commandArgs = {})")
         expect(task_content).to include("const defaultCommandArgs = {\n  \"cacheResponse\": true\n}")
         expect(task_content).to include("      {...defaultCommandArgs, ...commandArgs}")
         expect(task_content).to include("testMember(args, commandArgs = {})")
+        expect(task_content).to include("@returns {import(\"@kaspernj/api-maker/build/command-execution.js\").default<{test_member_command_called: boolean}>}")
         expect(task_content).to include("project()")
         expect(task_content).to include("_readBelongsToReflection({modelClass: Project, reflectionName: \"project\"})")
         expect(task_content).to include("loadProject()")
         expect(task_content).to include("ensureProjectLoaded()")
-        expect(task_content).to include("return this.ensureAssociationLoaded(\"project\")")
+        expect(task_content).to include("if (this.isAssociationLoadedUnderscore(\"project\")) return this.project()")
+        expect(task_content).to include("return this.loadProject()")
         expect(task_content).to include("modelClass: Project")
         expect(task_content).to include("comments()")
         expect(task_content).to include("loadComments()")
         expect(task_content).to include("ensureCommentsLoaded()")
+        expect(task_content).to include("if (this.isAssociationLoadedUnderscore(\"comments\")) return this.comments().loadedArray()")
+        expect(task_content).to include("return this.loadComments()")
         expect(task_content).to include("/** @returns {Promise<import(\"./user.js\").default | null>} */")
         expect(task_content).to include("ensureUserLoaded()")
-        expect(task_content).to include("ransack[\"resource_type_eq\"] = \"Task\"")
+        expect(task_content).to include("\"resource_type_eq\": \"Task\"")
         expect(models_index_content).to include("import Task from \"models/task.js\"")
         expect(models_index_content).to include("export {")
+      end
+    end
+
+    it "imports model classes referenced by declared command response types" do
+      Dir.mktmpdir do |tmp_dir|
+        ApiMaker::GenerateFrontendModels.execute!(path: tmp_dir)
+
+        task_content = File.read(File.join(tmp_dir, "task.js"))
+
+        expect(task_content).to include("import TaskDetail from \"./task-detail.js\"")
+        expect(task_content).to include("testDeclared(args, commandArgs = {})")
+        expect(task_content).to include("@returns {import(\"@kaspernj/api-maker/build/command-execution.js\").default<{task_detail: TaskDetail}>}")
       end
     end
 

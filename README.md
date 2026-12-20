@@ -26,6 +26,18 @@ class Resources::UserResource < Resources::ApplicationResource
 end
 ```
 
+For a selective grant through a direct `has_many` association, a resource can opt in to an ID subquery:
+
+```ruby
+can_with_association_subquery(
+  :read, Project, :tasks,
+  matching: {assignee_id: current_user.id},
+  conditions: {organization_id: current_organization.id}
+)
+```
+
+`matching` filters the associated records. `conditions` optionally filters the parent record. Both take column values or arrays of column values of the matching database type. An empty match list grants no access. Use an unscoped, non-polymorphic association backed by one foreign key and the parent's primary key. CanCanCan still combines this grant with other rules and uses its normal hash matching for instance checks. Benchmark the query with your data before opting in.
+
 If you want to use the table modules:
 ```ruby
 gem "api_maker_table", git: "https://github.com/kaspernj/api_maker.git"
@@ -520,12 +532,19 @@ First include this in your layout, so JS can know which user is signed in:
   <%= render "/api_maker/data" %>
 ```
 
-Then you can do like this in JS:
+Register the scope once in the app's shared Devise module. Passing the frontend
+model class gives the returned `current` accessor the type `User | null`.
+
 ```js
 import Devise from "@kaspernj/api-maker/build/devise.js"
+import User from "models/user.js"
 
-console.log(`The current user has this email: ${Devise.currentUser().email()}`)
+export const {current: currentUser, isSignedIn: isUserSignedIn} = Devise.addUserScope("user", {}, User)
 ```
+
+Import `currentUser` and `isUserSignedIn` from that shared module. The legacy
+`Devise.currentUser()` and `Devise.isUserSignedIn()` helpers are still installed
+by registration.
 
 ## Events from the backend
 

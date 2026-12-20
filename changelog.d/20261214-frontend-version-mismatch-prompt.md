@@ -1,0 +1,1 @@
+Added a frontend version to the session-status payload and a version-mismatch event so loaded clients can detect a newer deploy and prompt for a reload.

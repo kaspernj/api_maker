@@ -1,6 +1,6 @@
 // @ts-check
 import parse from "url-parse"
-import qs from "qs"
+import {parseQueryParams} from "./query-params-parse.js"
 
 /** @typedef {string | number | boolean | null | undefined} HistoryParamValue */
 /** @typedef {Record<string, HistoryParamValue>} HistoryParams */
@@ -17,7 +17,7 @@ class HistoryExpo {
     const actualParams = Object.assign({}, params) // eslint-disable-line prefer-object-spread
 
     if (url.query) {
-      Object.assign(actualParams, qs.parse(url.query.slice(1, url.query.length)))
+      Object.assign(actualParams, parseQueryParams(url.query))
 
       url.set("query", null)
     }

@@ -78,20 +78,19 @@ class ApiMaker::CollectionLoader < ApiMaker::ApplicationService
   def include_pagination_data(response, collection)
     return if params[:page].blank?
 
-    countable_collection = collection.except(:distinct).except(:group).except(:select).except(:order)
-
-    Rails.logger.debug { "API maker: CollectionLoader total pages for #{model_class.name}" }
-    total_pages = ApiMaker::TotalPages.execute!(query: countable_collection)
-
-    Rails.logger.debug { "API maker: CollectionLoader total count for #{model_class.name}" }
-    total_count = ApiMaker::TotalCount.execute!(query: countable_collection)
+    # One COUNT for every meta field that needs a total. Asking each service for
+    # its own count ran the same COUNT(*) three times per paginated request, which
+    # is very expensive on collections whose authorization scope is an OR of
+    # correlated EXISTS subqueries.
+    count = query_count
+    per_page = ApiMaker::PerPage.execute!(query: collection)
 
     response[:meta] = {
-      count: query_count,
+      count:,
       currentPage: ApiMaker::CurrentPage.execute!(query: collection),
-      perPage: ApiMaker::PerPage.execute!(query: collection),
-      totalCount: total_count,
-      totalPages: total_pages
+      perPage: per_page,
+      totalCount: count,
+      totalPages: (count / per_page) + 1
     }
   end
 
