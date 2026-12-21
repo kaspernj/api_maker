@@ -48,6 +48,7 @@ const ApiMakerInputsSelect = memo(shapeComponent(/** @augments {ShapeComponent<P
       children,
       defaultValue,
       fieldRegistration,
+      form,
       id,
       includeBlank,
       inputProps,
