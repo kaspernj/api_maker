@@ -1,0 +1,1 @@
+Declare `source-map` as a dependency of `@kaspernj/api-maker`. `source-maps-loader` imports it, but it was previously only resolvable through hoisted transitive dependencies in consuming apps.
