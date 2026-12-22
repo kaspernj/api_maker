@@ -1,0 +1,1 @@
+Declare `escape-string-regexp` as a dependency of `@kaspernj/api-maker`. `use-router` and `url-encode` import it, but it was previously only resolvable through hoisted transitive dependencies in consuming apps.
