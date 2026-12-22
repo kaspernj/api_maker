@@ -1171,7 +1171,7 @@
     "@jsonjoy.com/codegen" "^1.0.0"
 
 "@kaspernj/api-maker@file:../../../npm-api-maker":
-  version "1.0.2203"
+  version "1.0.2204"
   dependencies:
     classnames "^2.5.1"
     clone-deep ">= 4.0.1"
@@ -1179,6 +1179,7 @@
     diggerize ">= 1.0.10"
     env-sense ">= 1.0.2"
     epic-locks ">= 1.0.6"
+    escape-string-regexp "^4.0.0"
     eventemitter3 "^5.0.1"
     file-saver "^2.0.5"
     form-data-objectizer ">= 1.0.0"
@@ -2567,6 +2568,11 @@ escape-html@~1.0.3:
   version "1.0.3"
   resolved "https://registry.npmjs.org/escape-html/-/escape-html-1.0.3.tgz"
   integrity sha512-NiSupZ4OeuGwr68lGIeym/ksIZMJodUGOSCZ/FSnTxcrekbvqrgdUxlJOMpijaKZVjAJrWrGs/6Jy8OMuyj9ow==
+
+escape-string-regexp@^4.0.0:
+  version "4.0.0"
+  resolved "https://registry.yarnpkg.com/escape-string-regexp/-/escape-string-regexp-4.0.0.tgz#14ba83a5d373e3d311e5afca29cf5bfad965bf34"
+  integrity sha512-TtpcNJ3XAzx3Gq8sWRzJaVajRs0uVxA2YAkdb1jm2YkPz4G6egUFAyA3n5vtEIZefPk5Wa4UXbKuS5fKkJWdgA==
 
 esprima@^4.0.0:
   version "4.0.1"
